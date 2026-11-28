@@ -10,6 +10,7 @@ import errors from "./ns/errors";
 import inventory from "./ns/inventory";
 import misc from "./ns/misc";
 import nav from "./ns/nav";
+import offline from "./ns/offline";
 import purchasing from "./ns/purchasing";
 import record from "./ns/record";
 import registry from "./ns/registry";
@@ -30,6 +31,7 @@ export const en = {
   inventory: inventory.en,
   misc: misc.en,
   nav: nav.en,
+  offline: offline.en,
   purchasing: purchasing.en,
   record: record.en,
   registry: registry.en,

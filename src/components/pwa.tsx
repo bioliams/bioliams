@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { MonitorDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/client";
@@ -69,45 +69,19 @@ export function InstallAppButton() {
 }
 
 /**
- * Registers the service worker and warns when the connection drops.
- *
- * The warning matters more than the caching: someone recording usage at a
- * -80 freezer, out of Wi-Fi range, needs to know their next tap won't save
- * rather than discover it later from a missing audit entry.
+ * Registers the service worker, which keeps the pages you open so they still
+ * open offline. What being offline means is shown by OfflineStatus in the app.
  */
 export function PwaProvider() {
-  const t = useT();
-  const [offline, setOffline] = useState(false);
-
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      if (process.env.NODE_ENV === "production") {
-        navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
-      } else {
-        // Dev builds reuse file names with new contents, so a cache-first worker
-        // would keep serving yesterday's code. Clear any left from a prod run.
-        navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
-      }
+    if (!("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    } else {
+      // Dev builds reuse file names with new contents, so a cache-first worker
+      // would keep serving yesterday's code. Clear any left from a prod run.
+      navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
     }
-
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
   }, []);
-
-  if (!offline) return null;
-
-  return (
-    <div
-      role="status"
-      className="sticky top-0 z-50 bg-destructive px-4 py-1.5 text-center text-xs font-medium text-white"
-    >
-      {t("nav.offline")}
-    </div>
-  );
+  return null;
 }

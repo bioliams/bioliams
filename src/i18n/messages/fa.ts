@@ -11,6 +11,7 @@ import errors from "./ns/errors";
 import inventory from "./ns/inventory";
 import misc from "./ns/misc";
 import nav from "./ns/nav";
+import offline from "./ns/offline";
 import purchasing from "./ns/purchasing";
 import record from "./ns/record";
 import registry from "./ns/registry";
@@ -31,6 +32,7 @@ export const fa: Messages = {
   inventory: inventory.fa,
   misc: misc.fa,
   nav: nav.fa,
+  offline: offline.fa,
   purchasing: purchasing.fa,
   record: record.fa,
   registry: registry.fa,

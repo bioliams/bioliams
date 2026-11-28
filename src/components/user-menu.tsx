@@ -64,6 +64,9 @@ export function UserMenu({
 
   async function handleSignOut() {
     await authClient.signOut();
+    // Saved pages hold lab data; they leave with the person. (Stock use still
+    // waiting to be sent stays, tied to them, until they're back.)
+    if ("caches" in window) await caches.delete("biolims-pages-v1").catch(() => false);
     router.push("/sign-in");
     router.refresh();
   }

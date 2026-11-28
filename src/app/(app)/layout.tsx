@@ -18,6 +18,7 @@ import { after } from "next/server";
 import { NotificationBell } from "@/components/notification-bell";
 import { DeployedFor } from "@/components/deployed-for";
 import { InstallAppButton } from "@/components/pwa";
+import { OfflineStatus } from "@/components/offline-status";
 import { deploymentFor } from "@/lib/deployment";
 import { roleLabel, roleOptions } from "@/lib/services/roles";
 import {
@@ -139,6 +140,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <UserMenu name={ctx.userName} role={roleLabel(await roleOptions(ctx.orgId, t as never), ctx.role)} image={ctx.userImage} />
           </div>
         </header>
+        <OfflineStatus userId={ctx.userId} />
         <main className="flex-1 p-4 md:p-6">{children}</main>
         <CommandPalette />
       </div>

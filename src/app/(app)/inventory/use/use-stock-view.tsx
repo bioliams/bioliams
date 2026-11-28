@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { consumeInventoryAction } from "../actions";
+import { enqueueUse, isNetworkError } from "@/lib/offline-queue";
 import { PageHeader } from "@/components/page-header";
 import { useT } from "@/i18n/client";
 import { formatRelative } from "@/i18n/format";
@@ -48,7 +49,15 @@ function tidy(value: string) {
   return Number.isFinite(n) ? String(n) : value;
 }
 
-export function UseStockView({ items, usage }: { items: UsableItem[]; usage: UsageEntry[] }) {
+export function UseStockView({
+  items,
+  usage,
+  userId,
+}: {
+  items: UsableItem[];
+  usage: UsageEntry[];
+  userId: string;
+}) {
   const t = useT();
   const [query, setQuery] = useState("");
   // entityId → amount to take. One protocol usually draws on several reagents,
@@ -86,8 +95,27 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
   function record() {
     const entries = selectedIds.map((entityId) => ({ entityId, amount: basket[entityId] }));
     if (entries.length === 0) return;
+    // No connection: keep it on this device and send it when we're back.
+    const queue = () => {
+      enqueueUse(
+        userId,
+        entries.map((e) => {
+          const item = items.find((i) => i.entityId === e.entityId);
+          return { ...e, name: item?.name ?? "", unit: item?.unit ?? "" };
+        })
+      );
+      toast.success(t("offline.queued", { count: entries.length }), { description: t("offline.queuedHelp") });
+      setBasket({});
+    };
+    if (!navigator.onLine) return queue();
     startTransition(async () => {
-      const result = await consumeInventoryAction(entries);
+      let result;
+      try {
+        result = await consumeInventoryAction(entries);
+      } catch (err) {
+        if (isNetworkError(err)) return queue();
+        throw err;
+      }
       if (result.error) {
         toast.error(result.error);
         return;

@@ -14,6 +14,7 @@ import {
   changeOwnPassword,
   createManagedUser,
   removeMember,
+  renameMember,
   resetMemberPassword,
 } from "@/lib/services/accounts";
 
@@ -145,6 +146,19 @@ export async function deleteRoleAction(id: string): Promise<ActionResult> {
     await deleteCustomRole(ctx.orgId, ctx.userId, id);
     revalidatePath("/settings/roles");
     revalidatePath("/settings/members");
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function renameMemberAction(memberId: string, name: string): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx, "members:manage");
+    await renameMember(ctx.orgId, ctx.userId, memberId, name);
+    revalidatePath("/settings/members");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
     return actionError(err);

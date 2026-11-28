@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, KeyRound, UserMinus } from "lucide-react";
+import { Copy, KeyRound, Pencil, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import type { RoleChoice } from "./role-select";
 import { useT } from "@/i18n/client";
-import { createUserAction, removeMemberAction, resetPasswordAction } from "./actions";
+import { createUserAction, removeMemberAction, renameMemberAction, resetPasswordAction } from "./actions";
 
 /** The username and password to hand over — shown once, since only a hash is kept. */
 function Credentials({ value, onDone }: { value: { username: string; password: string }; onDone: () => void }) {
@@ -152,8 +152,9 @@ export function CreateUserForm({ roles }: { roles: RoleChoice[] }) {
 export function MemberActions({ memberId, name }: { memberId: string; name: string }) {
   const t = useT();
   const router = useRouter();
-  const [mode, setMode] = useState<"reset" | "remove" | null>(null);
+  const [mode, setMode] = useState<"reset" | "remove" | "rename" | null>(null);
   const [password, setPassword] = useState("");
+  const [newName, setNewName] = useState(name);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ username: string; password: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -168,6 +169,17 @@ export function MemberActions({ memberId, name }: { memberId: string; name: stri
   function submit(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
+      if (mode === "rename") {
+        const r = await renameMemberAction(memberId, newName);
+        if (r.error) {
+          setError(r.fieldErrors?.name ?? r.error);
+          return;
+        }
+        toast.success(t("settings.users.renamed", { name: newName }));
+        close();
+        router.refresh();
+        return;
+      }
       if (mode === "reset") {
         const r = await resetPasswordAction(memberId, password);
         if (r.error) {
@@ -191,6 +203,18 @@ export function MemberActions({ memberId, name }: { memberId: string; name: stri
   return (
     <>
       <div className="flex justify-end gap-1">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setNewName(name);
+            setMode("rename");
+          }}
+          aria-label={t("settings.users.rename")}
+          title={t("settings.users.rename")}
+        >
+          <Pencil className="size-4" />
+        </Button>
         <Button size="sm" variant="ghost" onClick={() => setMode("reset")} title={t("settings.users.reset")}>
           <KeyRound className="size-4" />
           <span className="sr-only sm:not-sr-only">{t("settings.users.reset")}</span>
@@ -203,16 +227,36 @@ export function MemberActions({ memberId, name }: { memberId: string; name: stri
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode === "reset" ? t("settings.users.resetTitle", { name }) : t("settings.users.removeTitle", { name })}
+              {mode === "rename"
+                ? t("settings.users.renameTitle", { name })
+                : mode === "reset"
+                  ? t("settings.users.resetTitle", { name })
+                  : t("settings.users.removeTitle", { name })}
             </DialogTitle>
             <DialogDescription>
-              {mode === "reset" ? t("settings.users.resetDesc") : t("settings.users.removeDesc")}
+              {mode === "rename"
+                ? t("settings.users.renameDesc")
+                : mode === "reset"
+                  ? t("settings.users.resetDesc")
+                  : t("settings.users.removeDesc")}
             </DialogDescription>
           </DialogHeader>
           {result ? (
             <Credentials value={result} onDone={close} />
           ) : (
             <form onSubmit={submit} className="space-y-3">
+              {mode === "rename" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor={`name-${memberId}`}>{t("settings.users.fullName")}</Label>
+                  <Input
+                    id={`name-${memberId}`}
+                    dir="auto"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
               {mode === "reset" && (
                 <div className="space-y-1.5">
                   <Label htmlFor={`pw-${memberId}`}>{t("settings.users.newPassword")}</Label>
@@ -232,7 +276,11 @@ export function MemberActions({ memberId, name }: { memberId: string; name: stri
                   {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={pending} variant={mode === "remove" ? "destructive" : "default"}>
-                  {mode === "reset" ? t("settings.users.resetConfirm") : t("settings.users.remove")}
+                  {mode === "rename"
+                    ? t("common.save")
+                    : mode === "reset"
+                      ? t("settings.users.resetConfirm")
+                      : t("settings.users.remove")}
                 </Button>
               </DialogFooter>
             </form>

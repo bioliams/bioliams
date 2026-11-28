@@ -712,7 +712,9 @@ export async function splitIntoAliquots(
   orgId: string,
   actorId: string | null,
   parentId: string,
-  input: { groups: AliquotGroup[] }
+  input: { groups: AliquotGroup[] },
+  /** What the nth vial is called, in the reader's language. */
+  vialWord: (n: number) => string = (n) => `vial ${n}`
 ) {
   const groups = input.groups.filter((g) => g.count > 0);
   const totalVials = groups.reduce((sum, g) => sum + g.count, 0);
@@ -830,7 +832,7 @@ export async function splitIntoAliquots(
           actorId,
           {
             typeSlug: parent.typeSlug,
-            name: `${parent.name} vial ${n}`,
+            name: `${parent.name} ${vialWord(n)}`,
             data: parent.data,
             parentId,
             locationId: group.locationId,

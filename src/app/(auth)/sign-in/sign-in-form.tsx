@@ -11,7 +11,6 @@ import { DeployedFor, type DeploymentInfo } from "@/components/deployed-for";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Set on deployments that run a shared demo lab; self-hosted installs leave it
 // unset and the shortcut never renders.
@@ -71,24 +70,81 @@ export function SignInForm({
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 overflow-hidden p-6">
-      {/* A soft glow of the accent colour, so the first screen feels like a place, not a form. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,color-mix(in_oklab,var(--primary)_16%,transparent),transparent_70%)]"
-      />
-      <div className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand-mark.png" alt="" className="size-10" />
-        <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
-      </div>
-      {deployment && <DeployedFor deployment={deployment} variant="sign-in" />}
-      <Card className="w-full max-w-sm shadow-lg shadow-black/5">
-        <CardHeader>
-          <CardTitle>{t("auth.signIn")}</CardTitle>
-          <CardDescription>{t("auth.signInDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+      {/* The brand side: a deep wash of the two colours, a drawn molecule,
+          and what this place is for. Hidden on phones, where the form leads. */}
+      <aside className="relative hidden overflow-hidden bg-[linear-gradient(150deg,color-mix(in_oklab,var(--primary)_92%,black)_0%,color-mix(in_oklab,var(--primary)_70%,var(--brand-2))_55%,color-mix(in_oklab,var(--brand-2)_85%,black)_100%)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <svg aria-hidden className="pointer-events-none absolute inset-0 size-full opacity-[0.14]" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.3" fill="white" />
+            </pattern>
+          </defs>
+          <rect width="600" height="800" fill="url(#dots)" opacity="0.5" />
+          <g fill="none" stroke="white" strokeWidth="2">
+            <path d="M380 170 l60 -35 l60 35 v70 l-60 35 l-60 -35 z" />
+            <path d="M500 240 l60 35 M440 275 v70 l-60 35 M380 380 v70 l60 35 l60 -35" />
+            <path d="M120 560 l52 -30 l52 30 v60 l-52 30 l-52 -30 z" />
+            <path d="M224 590 l60 -20 M172 650 v70" />
+          </g>
+          <g fill="white">
+            <circle cx="440" cy="135" r="7" /><circle cx="560" cy="275" r="6" /><circle cx="380" cy="450" r="7" />
+            <circle cx="284" cy="570" r="6" /><circle cx="172" cy="720" r="7" /><circle cx="500" cy="485" r="5" />
+          </g>
+        </svg>
+        <div className="relative flex items-center gap-3">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-white/95 shadow-lg">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand-mark.png" alt="" className="size-7" />
+          </span>
+          <span className="text-xl font-semibold tracking-tight">BioLIMS</span>
+        </div>
+        <div className="relative max-w-md space-y-6">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight text-white">{t("auth.heroTitle")}</h1>
+          <ul className="space-y-3 text-[15px] text-white/85">
+            {[t("auth.heroPoint1"), t("auth.heroPoint2"), t("auth.heroPoint3")].map((point) => (
+              <li key={point} className="flex items-start gap-3">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-white/80 shadow-[0_0_0_4px_rgb(255_255_255/0.15)]" />
+                {point}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {deployment ? (
+          <div className="relative flex items-center gap-4 rounded-2xl bg-white/95 p-4 text-foreground shadow-xl">
+            {deployment.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={deployment.logo} alt={deployment.name} className="h-12 w-auto max-w-[11rem] object-contain" />
+            )}
+            <p className="text-sm leading-snug text-[#3d424b]">
+              {t("auth.deployedFor")}{" "}
+              <span className="font-semibold text-[#1b1e24]">{deployment.name}</span>
+            </p>
+          </div>
+        ) : (
+          <p className="relative text-sm text-white/70">{t("auth.openSource")}</p>
+        )}
+      </aside>
+
+      {/* The form side. */}
+      <main className="relative flex flex-col items-center justify-center gap-8 overflow-hidden px-6 py-12">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_70%)]"
+        />
+        <div className="flex flex-col items-center gap-4 lg:hidden">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand-mark.png" alt="" className="size-10" />
+            <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
+          </div>
+          {deployment && <DeployedFor deployment={deployment} variant="sign-in" />}
+        </div>
+        <div className="w-full max-w-sm space-y-7">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-semibold tracking-tight">{t("auth.welcomeBack")}</h2>
+            <p className="text-sm text-muted-foreground">{t("auth.signInDesc")}</p>
+          </div>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">{t("auth.emailOrUsername")}</Label>
@@ -98,6 +154,7 @@ export function SignInForm({
                 dir="ltr"
                 autoComplete="username"
                 autoCapitalize="none"
+                className="h-11 rounded-xl px-3.5 text-[15px]"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -105,17 +162,26 @@ export function SignInForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">{t("auth.password")}</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <Input
+                id="password"
+                type="password"
+                className="h-11 rounded-xl px-3.5 text-[15px]"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
             </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <Button type="submit" className="w-full" disabled={pending}>
+            {error && (
+              <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{error}</p>
+            )}
+            <Button type="submit" className="h-11 w-full rounded-xl text-[15px] shadow-[var(--shadow-soft)]" disabled={pending}>
               {pending ? t("auth.signingIn") : t("auth.signIn")}
             </Button>
             {DEMO_EMAIL && DEMO_PASSWORD && (
               <Button
                 type="button"
                 variant="outline"
-                className="w-full"
+                className="h-11 w-full rounded-xl"
                 disabled={pending}
                 onClick={signInDemo}
               >
@@ -133,9 +199,9 @@ export function SignInForm({
               </p>
             )}
           </form>
-        </CardContent>
-      </Card>
-      <LanguageSwitcher />
+        </div>
+        <LanguageSwitcher />
+      </main>
     </div>
   );
 }

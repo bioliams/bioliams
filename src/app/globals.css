@@ -49,81 +49,85 @@
 }
 
 :root {
-  --brand-2: #0891b2; /* a second voice for gradients and highlights */
   /*
-   * Atlassian Design System tokens (atlassian.design, 2023 refresh palette),
-   * expressed through the shadcn variable layer so every component picks them
-   * up at once. Blue 700 #0C66E4 is the interactive colour; text is N1000
-   * #172B4D; corners are Atlassian-tight at 3px.
+   * BioLIMS palette: warm paper and ink rather than grey-blue chrome. The
+   * canvas is a soft off-white so white cards float on it; hairlines are
+   * warm; one confident blue does the talking (a deployment can swap it with
+   * DEPLOYMENT_ACCENT). Shadows are layered and faint — depth without boxes.
    */
-  --background: #f7f8f9; /* elevation.surface.sunken */
-  --foreground: #172b4d; /* color.text */
-  --card: #ffffff; /* elevation.surface */
-  --card-foreground: #172b4d;
+  --brand-2: #0e9fbf;
+  --background: #f5f4f0;
+  --foreground: #1b1e24;
+  --card: #ffffff;
+  --card-foreground: #1b1e24;
   --popover: #ffffff;
-  --popover-foreground: #172b4d;
-  --primary: #0c66e4; /* Blue 700 */
+  --popover-foreground: #1b1e24;
+  --primary: #2f5ad8;
   --primary-foreground: #ffffff;
-  --secondary: #f1f2f4; /* N20 */
-  --secondary-foreground: #44546f; /* color.text.subtle */
-  --muted: #f1f2f4;
-  --muted-foreground: #626f86; /* N700 */
-  --accent: #e9f2ff; /* color.background.selected */
-  --accent-foreground: #0c66e4;
-  --destructive: #c9372c; /* Red 700 */
-  --border: #dcdfe4; /* color.border, N30 */
-  --input: #b3b9c4; /* N50 for form outlines */
-  --ring: #388bff; /* Blue 400 focus */
-  --chart-1: #0c66e4;
-  --chart-2: #22a06b; /* Green 700 */
-  --chart-3: #e56910; /* Orange 700 */
-  --chart-4: #c9372c;
-  --chart-5: #6e5dc6; /* Purple 700 */
-  --radius: 6px; /* soft enough to feel calm, crisp enough for dense tables */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #44546f;
-  --sidebar-primary: #0c66e4;
+  --secondary: #eeece6;
+  --secondary-foreground: #3d424b;
+  --muted: #efede7;
+  --muted-foreground: #6a6f78;
+  --accent: color-mix(in oklab, var(--primary) 9%, white);
+  --accent-foreground: var(--primary);
+  --destructive: #c8372d;
+  --border: #e5e2da;
+  --input: #d8d4ca;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: #1f9d6b;
+  --chart-3: #e0700f;
+  --chart-4: #c8372d;
+  --chart-5: #7058d0;
+  --radius: 10px;
+  --sidebar: #faf9f6;
+  --sidebar-foreground: #3d424b;
+  --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9f2ff; /* selected nav item, as in Jira */
-  --sidebar-accent-foreground: #0c66e4;
-  --sidebar-border: #dcdfe4;
-  --sidebar-ring: #388bff;
+  --sidebar-accent: color-mix(in oklab, var(--primary) 10%, transparent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: #ebe8e1;
+  --sidebar-ring: var(--primary);
+  --shadow-soft: 0 1px 2px rgb(27 30 36 / 0.04), 0 6px 20px -12px rgb(27 30 36 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(27 30 36 / 0.05), 0 16px 36px -18px rgb(27 30 36 / 0.28);
 }
 
 .dark {
-  --brand-2: #22d3ee;
-  /* Atlassian dark theme (DN surface + Blue 400 interactive). */
-  --background: #161a1d;
-  --foreground: #b6c2cf;
-  --card: #1d2125;
-  --card-foreground: #b6c2cf;
-  --popover: #22272b;
-  --popover-foreground: #b6c2cf;
-  --primary: #579dff;
-  --primary-foreground: #1d2125;
-  --secondary: #2c333a;
-  --secondary-foreground: #9fadbc;
-  --muted: #2c333a;
-  --muted-foreground: #8c9bab;
-  --accent: #09326c;
-  --accent-foreground: #85b8ff;
-  --destructive: #f87168;
-  --border: #38414a;
-  --input: #454f59;
-  --ring: #579dff;
-  --chart-1: #579dff;
-  --chart-2: #4bce97;
-  --chart-3: #faa53d;
-  --chart-4: #f87168;
-  --chart-5: #9f8fef;
-  --sidebar: #1d2125;
-  --sidebar-foreground: #9fadbc;
-  --sidebar-primary: #579dff;
-  --sidebar-primary-foreground: #1d2125;
-  --sidebar-accent: #09326c;
-  --sidebar-accent-foreground: #85b8ff;
-  --sidebar-border: #38414a;
-  --sidebar-ring: #579dff;
+  /* Deep ink, not grey: cards are a shade lifted, text is soft white. */
+  --brand-2: #4cc9e3;
+  --background: #0e1014;
+  --foreground: #e6e8ec;
+  --card: #15181e;
+  --card-foreground: #e6e8ec;
+  --popover: #1a1e25;
+  --popover-foreground: #e6e8ec;
+  --primary: #7c9fff;
+  --primary-foreground: #0e1014;
+  --secondary: #1e222a;
+  --secondary-foreground: #c3c8d1;
+  --muted: #1d2129;
+  --muted-foreground: #959cab;
+  --accent: color-mix(in oklab, var(--primary) 16%, #15181e);
+  --accent-foreground: var(--primary);
+  --destructive: #f2776d;
+  --border: #252a33;
+  --input: #2e343f;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: #4fcf99;
+  --chart-3: #f6a443;
+  --chart-4: #f2776d;
+  --chart-5: #a796f5;
+  --sidebar: #111318;
+  --sidebar-foreground: #b9bfca;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #0e1014;
+  --sidebar-accent: color-mix(in oklab, var(--primary) 16%, transparent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: #1e222a;
+  --sidebar-ring: var(--primary);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -14px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.35), 0 18px 40px -18px rgb(0 0 0 / 0.7);
 }
 
 @layer base {
@@ -160,9 +164,12 @@ html[lang="fa"] .uppercase {
 }
 
 h1, h2, h3, h4 {
-  letter-spacing: -0.008em;
+  letter-spacing: -0.015em;
   color: var(--foreground);
+  text-wrap: balance;
 }
+p { text-wrap: pretty; }
+::selection { background: color-mix(in oklab, var(--primary) 22%, transparent); }
 
 /* Printing from a dark screen must still produce a light page — labels and
    registry printouts are ink on paper, not a theme. */
@@ -202,7 +209,7 @@ h1, h2, h3, h4 {
 }
 .lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px -12px color-mix(in oklab, var(--foreground) 30%, transparent);
+  box-shadow: var(--shadow-lift);
 }
 .well-pop {
   animation: pop-in 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) both;

@@ -226,3 +226,21 @@ export async function changeOwnPassword(userId: string, current: string, next: s
     .set({ password: await hashPassword(next), updatedAt: new Date() })
     .where(eq(account.id, cred.id));
 }
+
+/** Change how a member's name is written — e.g. in Persian for a Persian lab. */
+export async function renameMember(orgId: string, actorId: string, memberId: string, rawName: string) {
+  const name = rawName?.trim();
+  if (!name) throw new ServiceError("Validation failed", 400, { name: "Give their full name" });
+  if (name.length > 120) throw new ServiceError("Validation failed", 400, { name: "Keep it under 120 characters" });
+  const { user: target } = await memberOf(orgId, memberId);
+  await db.update(user).set({ name, updatedAt: new Date() }).where(eq(user.id, target.id));
+  await logAudit({
+    orgId,
+    actorId,
+    action: "member.rename",
+    targetKind: "member",
+    targetId: target.id,
+    targetLabel: name,
+    diff: { before: { name: target.name }, after: { name } },
+  });
+}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireOrg } from "@/lib/tenant";
+import { getT } from "@/i18n/server";
 import { requireCan } from "@/lib/permissions";
 import {
   addDefaultAnalytes,
@@ -52,7 +53,7 @@ export async function addDefaultAnalytesAction(): Promise<ActionResult<number>> 
   const ctx = await requireOrg();
   try {
     requireCan(ctx, "schema:write");
-    const added = await addDefaultAnalytes(ctx.orgId, ctx.userId);
+    const added = await addDefaultAnalytes(ctx.orgId, ctx.userId, (await getT()).locale);
     revalidate();
     return { ok: true, value: added };
   } catch (err) {

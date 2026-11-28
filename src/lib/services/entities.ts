@@ -171,7 +171,9 @@ export async function createEntityWithAliquots(
   orgId: string,
   actorId: string | null,
   input: CreateEntityInput,
-  aliquots: AliquotInput[]
+  aliquots: AliquotInput[],
+  /** What the nth aliquot is called, in the reader's language. */
+  aliquotWord: (n: number) => string = (n) => `aliquot ${n}`
 ) {
   if (aliquots.length > 96) {
     throw new ServiceError("Register up to 96 aliquots at a time", 400, { aliquots: "96 at most" });
@@ -206,7 +208,7 @@ export async function createEntityWithAliquots(
           actorId,
           {
             ...input,
-            name: `${parent.name} aliquot ${i + 1}`,
+            name: `${parent.name} ${aliquotWord(i + 1)}`,
             parentId: parent.id,
             locationId: a.locationId ?? null,
             positionRow: a.positionRow ?? null,

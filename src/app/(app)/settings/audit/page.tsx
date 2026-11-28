@@ -26,7 +26,7 @@ export default async function AuditPage() {
         description={t("audit.page.description")}
       />
 
-      <div className="overflow-x-auto rounded-md border bg-card shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
         <Table>
           <TableHeader>
             <TableRow>

@@ -13,40 +13,42 @@ import { projectScope } from "./projects";
  */
 export const DEFAULT_ANALYTES: {
   category: string;
+  categoryFa: string;
   name: string;
+  nameFa: string;
   code: string;
   unit: string;
   refLow?: string;
   refHigh?: string;
 }[] = [
-  { category: "Biochemistry", name: "Glucose (fasting)", code: "FBS", unit: "mg/dL", refLow: "70", refHigh: "100" },
-  { category: "Biochemistry", name: "Urea", code: "UREA", unit: "mg/dL", refLow: "15", refHigh: "45" },
-  { category: "Biochemistry", name: "Creatinine", code: "CREA", unit: "mg/dL", refLow: "0.6", refHigh: "1.3" },
-  { category: "Biochemistry", name: "Uric acid", code: "UA", unit: "mg/dL", refLow: "3.5", refHigh: "7.2" },
-  { category: "Biochemistry", name: "Total cholesterol", code: "CHOL", unit: "mg/dL", refHigh: "200" },
-  { category: "Biochemistry", name: "Triglycerides", code: "TG", unit: "mg/dL", refHigh: "150" },
-  { category: "Biochemistry", name: "HDL cholesterol", code: "HDL", unit: "mg/dL", refLow: "40" },
-  { category: "Biochemistry", name: "LDL cholesterol", code: "LDL", unit: "mg/dL", refHigh: "130" },
-  { category: "Biochemistry", name: "AST (SGOT)", code: "AST", unit: "U/L", refHigh: "40" },
-  { category: "Biochemistry", name: "ALT (SGPT)", code: "ALT", unit: "U/L", refHigh: "41" },
-  { category: "Biochemistry", name: "Alkaline phosphatase", code: "ALP", unit: "U/L", refLow: "44", refHigh: "147" },
-  { category: "Biochemistry", name: "Total bilirubin", code: "TBIL", unit: "mg/dL", refLow: "0.1", refHigh: "1.2" },
-  { category: "Biochemistry", name: "Albumin", code: "ALB", unit: "g/dL", refLow: "3.5", refHigh: "5.0" },
-  { category: "Biochemistry", name: "Total protein", code: "TP", unit: "g/dL", refLow: "6.0", refHigh: "8.3" },
-  { category: "Biochemistry", name: "Sodium", code: "NA", unit: "mmol/L", refLow: "135", refHigh: "145" },
-  { category: "Biochemistry", name: "Potassium", code: "K", unit: "mmol/L", refLow: "3.5", refHigh: "5.1" },
-  { category: "Biochemistry", name: "Calcium", code: "CA", unit: "mg/dL", refLow: "8.6", refHigh: "10.3" },
-  { category: "Hematology", name: "WBC", code: "WBC", unit: "10³/µL", refLow: "4.0", refHigh: "11.0" },
-  { category: "Hematology", name: "RBC", code: "RBC", unit: "10⁶/µL", refLow: "4.2", refHigh: "5.9" },
-  { category: "Hematology", name: "Hemoglobin", code: "HGB", unit: "g/dL", refLow: "12.0", refHigh: "17.5" },
-  { category: "Hematology", name: "Hematocrit", code: "HCT", unit: "%", refLow: "36", refHigh: "52" },
-  { category: "Hematology", name: "Platelets", code: "PLT", unit: "10³/µL", refLow: "150", refHigh: "450" },
-  { category: "Diabetes", name: "HbA1c", code: "HBA1C", unit: "%", refLow: "4.0", refHigh: "5.6" },
-  { category: "Hormones", name: "TSH", code: "TSH", unit: "µIU/mL", refLow: "0.4", refHigh: "4.0" },
-  { category: "Inflammation", name: "CRP", code: "CRP", unit: "mg/L", refHigh: "5" },
-  { category: "Inflammation", name: "ESR", code: "ESR", unit: "mm/h", refHigh: "20" },
-  { category: "Vitamins & iron", name: "Vitamin D (25-OH)", code: "VITD", unit: "ng/mL", refLow: "30", refHigh: "100" },
-  { category: "Vitamins & iron", name: "Ferritin", code: "FERR", unit: "ng/mL", refLow: "20", refHigh: "250" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Glucose (fasting)", nameFa: "قند خون ناشتا", code: "FBS", unit: "mg/dL", refLow: "70", refHigh: "100" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Urea", nameFa: "اوره", code: "UREA", unit: "mg/dL", refLow: "15", refHigh: "45" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Creatinine", nameFa: "کراتینین", code: "CREA", unit: "mg/dL", refLow: "0.6", refHigh: "1.3" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Uric acid", nameFa: "اسید اوریک", code: "UA", unit: "mg/dL", refLow: "3.5", refHigh: "7.2" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Total cholesterol", nameFa: "کلسترول تام", code: "CHOL", unit: "mg/dL", refHigh: "200" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Triglycerides", nameFa: "تری‌گلیسرید", code: "TG", unit: "mg/dL", refHigh: "150" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "HDL cholesterol", nameFa: "کلسترول HDL", code: "HDL", unit: "mg/dL", refLow: "40" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "LDL cholesterol", nameFa: "کلسترول LDL", code: "LDL", unit: "mg/dL", refHigh: "130" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "AST (SGOT)", nameFa: "AST (SGOT)", code: "AST", unit: "U/L", refHigh: "40" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "ALT (SGPT)", nameFa: "ALT (SGPT)", code: "ALT", unit: "U/L", refHigh: "41" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Alkaline phosphatase", nameFa: "آلکالین فسفاتاز", code: "ALP", unit: "U/L", refLow: "44", refHigh: "147" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Total bilirubin", nameFa: "بیلی‌روبین تام", code: "TBIL", unit: "mg/dL", refLow: "0.1", refHigh: "1.2" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Albumin", nameFa: "آلبومین", code: "ALB", unit: "g/dL", refLow: "3.5", refHigh: "5.0" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Total protein", nameFa: "پروتئین تام", code: "TP", unit: "g/dL", refLow: "6.0", refHigh: "8.3" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Sodium", nameFa: "سدیم", code: "NA", unit: "mmol/L", refLow: "135", refHigh: "145" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Potassium", nameFa: "پتاسیم", code: "K", unit: "mmol/L", refLow: "3.5", refHigh: "5.1" },
+  { category: "Biochemistry", categoryFa: "بیوشیمی", name: "Calcium", nameFa: "کلسیم", code: "CA", unit: "mg/dL", refLow: "8.6", refHigh: "10.3" },
+  { category: "Hematology", categoryFa: "هماتولوژی", name: "WBC", nameFa: "گلبول سفید (WBC)", code: "WBC", unit: "10³/µL", refLow: "4.0", refHigh: "11.0" },
+  { category: "Hematology", categoryFa: "هماتولوژی", name: "RBC", nameFa: "گلبول قرمز (RBC)", code: "RBC", unit: "10⁶/µL", refLow: "4.2", refHigh: "5.9" },
+  { category: "Hematology", categoryFa: "هماتولوژی", name: "Hemoglobin", nameFa: "هموگلوبین", code: "HGB", unit: "g/dL", refLow: "12.0", refHigh: "17.5" },
+  { category: "Hematology", categoryFa: "هماتولوژی", name: "Hematocrit", nameFa: "هماتوکریت", code: "HCT", unit: "%", refLow: "36", refHigh: "52" },
+  { category: "Hematology", categoryFa: "هماتولوژی", name: "Platelets", nameFa: "پلاکت", code: "PLT", unit: "10³/µL", refLow: "150", refHigh: "450" },
+  { category: "Diabetes", categoryFa: "دیابت", name: "HbA1c", nameFa: "هموگلوبین A1c", code: "HBA1C", unit: "%", refLow: "4.0", refHigh: "5.6" },
+  { category: "Hormones", categoryFa: "هورمون‌ها", name: "TSH", nameFa: "TSH", code: "TSH", unit: "µIU/mL", refLow: "0.4", refHigh: "4.0" },
+  { category: "Inflammation", categoryFa: "التهاب", name: "CRP", nameFa: "CRP", code: "CRP", unit: "mg/L", refHigh: "5" },
+  { category: "Inflammation", categoryFa: "التهاب", name: "ESR", nameFa: "سرعت رسوب (ESR)", code: "ESR", unit: "mm/h", refHigh: "20" },
+  { category: "Vitamins & iron", categoryFa: "ویتامین‌ها و آهن", name: "Vitamin D (25-OH)", nameFa: "ویتامین D (25-OH)", code: "VITD", unit: "ng/mL", refLow: "30", refHigh: "100" },
+  { category: "Vitamins & iron", categoryFa: "ویتامین‌ها و آهن", name: "Ferritin", nameFa: "فریتین", code: "FERR", unit: "ng/mL", refLow: "20", refHigh: "250" },
 ];
 
 export type Analyte = typeof analytes.$inferSelect;
@@ -61,20 +63,31 @@ export async function listAnalytes(orgId: string, opts: { includeArchived?: bool
     .orderBy(asc(analytes.sortOrder), asc(analytes.name));
 }
 
-/** Add whichever default analytes the lab doesn't have yet (matched by name). */
-export async function addDefaultAnalytes(orgId: string, actorId: string | null) {
+/**
+ * Add whichever standard analytes the lab doesn't have yet, named in the
+ * lab's language. Matched by code as well as name, so a lab that renamed
+ * "Glucose" to «قند خون ناشتا» doesn't get it a second time.
+ */
+export async function addDefaultAnalytes(orgId: string, actorId: string | null, locale: "en" | "fa" = "en") {
+  const have = await db
+    .select({ code: analytes.code, name: analytes.name })
+    .from(analytes)
+    .where(eq(analytes.organizationId, orgId));
+  const codes = new Set(have.map((h) => (h.code ?? "").toUpperCase()));
+  const missing = DEFAULT_ANALYTES.filter((a) => !codes.has(a.code.toUpperCase()));
+  if (missing.length === 0) return 0;
   const rows = await db
     .insert(analytes)
     .values(
-      DEFAULT_ANALYTES.map((a, i) => ({
+      missing.map((a) => ({
         organizationId: orgId,
-        name: a.name,
+        name: locale === "fa" ? a.nameFa : a.name,
         code: a.code,
         unit: a.unit,
-        category: a.category,
+        category: locale === "fa" ? a.categoryFa : a.category,
         refLow: a.refLow ?? null,
         refHigh: a.refHigh ?? null,
-        sortOrder: (i + 1) * 10,
+        sortOrder: (DEFAULT_ANALYTES.indexOf(a) + 1) * 10,
       }))
     )
     .onConflictDoNothing()

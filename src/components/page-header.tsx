@@ -22,7 +22,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-lg border bg-card shadow-sm", className)}>
+    <div className={cn("relative overflow-hidden rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]", className)}>
       <div className="brand-rule absolute inset-x-0 top-0 h-[3px] opacity-80" aria-hidden />
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-5">
         <div className="min-w-0">

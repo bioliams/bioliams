@@ -73,7 +73,7 @@ export default async function NotificationsPage({
         </div>
       </PageHeader>
 
-      <div className="divide-y rounded-md border bg-card shadow-sm">
+      <div className="divide-y rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
         {rows.map((n) => (
           <div
             key={n.id}

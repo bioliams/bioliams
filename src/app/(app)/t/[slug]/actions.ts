@@ -24,10 +24,15 @@ export async function createEntityAction(
   aliquots: AliquotInput[] = []
 ): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
+  const t = await getT();
   try {
     requireCan(ctx, "records:write");
     const row = aliquots.length
-      ? (await createEntityWithAliquots(ctx.orgId, ctx.userId, input, aliquots)).parent
+      ? (
+          await createEntityWithAliquots(ctx.orgId, ctx.userId, input, aliquots, (n) =>
+            t("record.aliquots.number", { n })
+          )
+        ).parent
       : await createEntity(ctx.orgId, ctx.userId, input);
     revalidatePath(`/t/${input.typeSlug}`);
     revalidatePath("/");

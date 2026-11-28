@@ -9,6 +9,7 @@ import { UserMenu } from "@/components/user-menu";
 import { MobileNav } from "@/components/mobile-nav";
 import { AppNav, type NavSection } from "@/components/app-nav";
 import { can } from "@/lib/permissions";
+import { initials } from "@/lib/initials";
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CommandPalette } from "@/components/command-palette";
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
 
   const deployment = deploymentFor(t.locale);
+  const myRole = roleLabel(await roleOptions(ctx.orgId, t as never), ctx.role);
 
   // Grouped by what people come to do: the day's work first, the lab's
   // structure next, then records, then admin — which only shows to those who
@@ -98,12 +100,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-60 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground md:flex print:hidden">
-        <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-          <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-foreground">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand-mark.png" alt="" className="size-6" />
-            BioLIMS
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground md:flex print:hidden">
+        {/* Brand lockup: the mark in a tile, the name, and whose lab this is. */}
+        <div className="px-4 pb-3 pt-5">
+          <Link href="/" className="group flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-border/70 transition-transform group-hover:-rotate-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand-mark.png" alt="" className="size-6" />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[15px] font-semibold tracking-tight text-foreground">BioLIMS</span>
+              <span className="block truncate text-xs text-muted-foreground">{org?.name ?? t("nav.lab")}</span>
+            </span>
           </Link>
         </div>
         <div className="flex-1 overflow-y-auto p-3">
@@ -111,13 +119,30 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {types.length === 0 && <p className="px-3 pt-2 text-xs text-muted-foreground">{t("nav.noTypes")}</p>}
         </div>
         {deployment && <DeployedFor deployment={deployment} variant="sidebar" />}
+        <div className="border-t border-sidebar-border p-3">
+          <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+            <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-[var(--brand-2)] text-xs font-semibold text-white">
+              {ctx.userImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={ctx.userImage} alt="" className="size-full object-cover" />
+              ) : (
+                initials(ctx.userName)
+              )}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-medium text-foreground">{ctx.userName}</span>
+              <span className="block truncate text-xs text-muted-foreground">{myRole}</span>
+            </span>
+          </div>
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-2 border-b bg-card px-4 md:px-6 print:hidden">
+        {/* Frosted, and stays put: the page scrolls beneath it. */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/60 bg-background/70 px-4 backdrop-blur-xl backdrop-saturate-150 md:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-1">
             <MobileNav sections={navSections} />
-            <span className="truncate text-sm font-medium">{org?.name ?? t("nav.lab")}</span>
+            <span className="truncate text-sm font-medium md:hidden">{org?.name ?? t("nav.lab")}</span>
           </div>
           <div className="flex items-center gap-1">
             <GlobalSearch />
@@ -138,11 +163,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <ScanLine className="size-5" />
               </Link>
             </Button>
-            <UserMenu name={ctx.userName} role={roleLabel(await roleOptions(ctx.orgId, t as never), ctx.role)} image={ctx.userImage} />
+            <UserMenu name={ctx.userName} role={myRole} image={ctx.userImage} />
           </div>
         </header>
         <OfflineStatus userId={ctx.userId} />
-        <main className="flex-1 p-4 md:p-6">
+        <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
           <OfflineProvider userId={ctx.userId}>
             <div className="page-enter mx-auto w-full max-w-[1400px] space-y-0">{children}</div>
           </OfflineProvider>

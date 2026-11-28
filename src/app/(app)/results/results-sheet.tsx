@@ -187,7 +187,7 @@ export function ResultsSheet({
           />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border bg-card shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/40 text-xs">
               <tr>

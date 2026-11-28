@@ -25,7 +25,7 @@ export async function createEntityAction(
 ): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const row = aliquots.length
       ? (await createEntityWithAliquots(ctx.orgId, ctx.userId, input, aliquots)).parent
       : await createEntity(ctx.orgId, ctx.userId, input);
@@ -45,7 +45,7 @@ export async function updateEntityAction(
 ): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const row = await updateEntity(ctx.orgId, ctx.userId, entityId, input);
     revalidatePath(`/t/${typeSlug}`);
     revalidatePath(`/t/${typeSlug}/${row.displayId}`);
@@ -62,7 +62,7 @@ export async function deleteEntityAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await deleteEntity(ctx.orgId, ctx.userId, entityId);
     revalidatePath(`/t/${typeSlug}`);
     revalidatePath("/");
@@ -79,7 +79,7 @@ export async function importEntitiesAction(
 ): Promise<{ created: number; failures: { row: number; message: string }[] }> {
   const ctx = await requireOrg();
   const t = await getT();
-  if (!can(ctx.role, "records:write")) {
+  if (!can(ctx, "records:write")) {
     return { created: 0, failures: [{ row: 0, message: t("errors.forbidden") }] };
   }
   const failures: { row: number; message: string }[] = [];

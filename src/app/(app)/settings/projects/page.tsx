@@ -47,7 +47,7 @@ export default async function ProjectsPage() {
           email: p.email,
           projectIds: assignments.filter((a) => a.userId === p.userId).map((a) => a.projectId),
         }))}
-        canManage={can(ctx.role, "members:manage")}
+        canManage={can(ctx, "members:manage")}
       />
     </div>
   );

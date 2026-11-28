@@ -9,7 +9,7 @@ import { type ActionResult, actionError } from "@/lib/action-result";
 export async function createApiKeyAction(name: string): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "keys:manage");
+    requireCan(ctx, "keys:manage");
     const { plaintext } = await createApiKey(ctx.orgId, ctx.userId, name);
     revalidatePath("/settings/api-keys");
     return { ok: true, value: plaintext };
@@ -21,7 +21,7 @@ export async function createApiKeyAction(name: string): Promise<ActionResult<str
 export async function revokeApiKeyAction(id: string): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "keys:manage");
+    requireCan(ctx, "keys:manage");
     await revokeApiKey(ctx.orgId, ctx.userId, id);
     revalidatePath("/settings/api-keys");
     return { ok: true };

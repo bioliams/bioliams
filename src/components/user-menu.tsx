@@ -8,7 +8,6 @@ import { authClient } from "@/lib/auth-client";
 import { initials } from "@/lib/initials";
 import { useT } from "@/i18n/client";
 import { LanguageMenuItems } from "@/components/language-menu";
-import { ROLES, type Role } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -122,7 +121,7 @@ export function UserMenu({
         <DropdownMenuContent align="end">
           <DropdownMenuLabel className="font-normal text-muted-foreground">
             {t("nav.userMenu.role", {
-              role: (ROLES as readonly string[]).includes(role) ? t(`roles.${role as Role}`) : role,
+              role,
             })}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

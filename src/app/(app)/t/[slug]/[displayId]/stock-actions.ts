@@ -29,7 +29,7 @@ export async function discardStockAction(
 ): Promise<ActionResult<{ quantity: string; unit: string }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const value = await discardInventory(ctx.orgId, ctx.userId, entityId, amount, reason);
     revalidate(slug, displayId);
     return { ok: true, value };
@@ -47,7 +47,7 @@ export async function returnStockAction(
 ): Promise<ActionResult<{ quantity: string; unit: string }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const value = await returnInventory(ctx.orgId, ctx.userId, entityId, amount, note);
     revalidate(slug, displayId);
     return { ok: true, value };
@@ -65,7 +65,7 @@ export async function transferAction(
 ): Promise<ActionResult<{ movement: string }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "storage:write");
+    requireCan(ctx, "storage:write");
     const value = await transferEntity(ctx.orgId, ctx.userId, entityId, toLocationId, note);
     revalidate(slug, displayId);
     return { ok: true, value };
@@ -84,7 +84,7 @@ export async function custodyAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await setCustody(ctx.orgId, ctx.userId, entityId, action, note || undefined, amount);
     revalidate(slug, displayId);
     return { ok: true };

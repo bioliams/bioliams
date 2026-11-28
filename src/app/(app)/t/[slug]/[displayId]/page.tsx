@@ -257,7 +257,7 @@ export default async function EntityDetailPage({
             since: entity.checkedOutAt ? formatDateTime(entity.checkedOutAt, t.locale) : null,
             quantity: entity.checkedOutQuantity,
           }}
-          canWrite={can(ctx.role, "records:write")}
+          canWrite={can(ctx, "records:write")}
           projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))}
           projectId={entity.projectId}
         />
@@ -286,7 +286,7 @@ export default async function EntityDetailPage({
         <ResultsPanel
           entity={{ id: entity.id, displayId: entity.displayId, name: entity.name }}
           path={`/t/${slug}/${entity.displayId}`}
-          canWrite={can(ctx.role, "records:write")}
+          canWrite={can(ctx, "records:write")}
           analytes={analytes.map((a) => ({
             id: a.id,
             name: a.name,

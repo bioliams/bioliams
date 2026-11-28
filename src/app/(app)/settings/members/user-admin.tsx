@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ROLES } from "@/lib/permissions";
+import type { RoleChoice } from "./role-select";
 import { useT } from "@/i18n/client";
 import { createUserAction, removeMemberAction, resetPasswordAction } from "./actions";
 
@@ -53,7 +53,7 @@ function Credentials({ value, onDone }: { value: { username: string; password: s
   );
 }
 
-export function CreateUserForm() {
+export function CreateUserForm({ roles }: { roles: RoleChoice[] }) {
   const t = useT();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -119,9 +119,9 @@ export function CreateUserForm() {
                 onChange={(e) => setRole(e.target.value)}
                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
               >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {t(`roles.${r}`)}
+                {roles.map((r) => (
+                  <option key={r.value} value={r.value} title={r.description}>
+                    {r.label}
                   </option>
                 ))}
               </select>

@@ -51,8 +51,8 @@ export default async function ResultsPage({
         values: Object.fromEntries(Object.entries(r.results).map(([k, v]) => [k, v.value])),
       }))}
       total={rows.length}
-      canWrite={can(ctx.role, "records:write")}
-      canDefine={can(ctx.role, "schema:write")}
+      canWrite={can(ctx, "records:write")}
+      canDefine={can(ctx, "schema:write")}
     />
   );
 }

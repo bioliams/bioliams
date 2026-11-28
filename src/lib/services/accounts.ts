@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { account, member, session, user } from "@/db/schema";
 import { logAudit } from "@/lib/audit";
 import { ServiceError } from "@/lib/service-error";
-import { ROLES, type Role } from "@/lib/permissions";
+import { assertRoleExists } from "./roles";
 
 /**
  * Accounts an admin hands out by hand: no email, no invitation — a username
@@ -58,7 +58,7 @@ export async function createManagedUser(orgId: string, actorId: string | null, i
       username: "3–32 characters: lowercase letters, digits, dot, dash or underscore",
     });
   }
-  if (!ROLES.includes(input.role as Role)) throw new ServiceError("Unknown role", 400);
+  await assertRoleExists(orgId, input.role);
   const password = checkPassword(input.password);
 
   const [taken] = await db

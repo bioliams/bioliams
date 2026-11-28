@@ -6,6 +6,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { member } from "@/db/schema";
 import { visibleProjectIds } from "@/lib/services/projects";
+import { capabilitiesOf } from "@/lib/services/roles";
+import type { Capability } from "@/lib/permissions";
 
 export interface OrgContext {
   userId: string;
@@ -13,6 +15,8 @@ export interface OrgContext {
   userImage: string | null;
   orgId: string;
   role: string;
+  /** What the role grants — resolved once, so custom roles cost one lookup. */
+  capabilities: Capability[];
   /** Projects this member is confined to; empty means the whole lab. */
   projectIds: string[];
 }
@@ -56,6 +60,7 @@ export async function requireOrg(): Promise<OrgContext> {
     userImage: session.user.image ?? null,
     orgId,
     role: membership[0].role,
+    capabilities: await capabilitiesOf(orgId, membership[0].role),
     projectIds: await visibleProjectIds(orgId, session.user.id),
   };
 }

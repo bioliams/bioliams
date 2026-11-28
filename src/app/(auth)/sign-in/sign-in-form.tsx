@@ -74,7 +74,7 @@ export function SignInForm({
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-192.png" alt="" className="size-10 rounded-lg" />
+        <img src="/brand-mark.png" alt="" className="size-10" />
         <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
       </div>
       {deployment && <DeployedFor deployment={deployment} variant="sign-in" />}

@@ -549,3 +549,22 @@ export const testResults = pgTable(
     uniqueIndex("test_results_entity_analyte_idx").on(t.entityId, t.analyteId),
   ]
 );
+
+/**
+ * A role a lab defines for itself: a name and the permissions it grants.
+ * Members hold it as `role:<id>` in their membership, beside the built-in
+ * roles (owner, admin, member, storage, viewer), which stay fixed.
+ */
+export const customRoles = pgTable(
+  "custom_roles",
+  {
+    id: id(),
+    organizationId: orgId(),
+    name: text("name").notNull(),
+    description: text("description"),
+    capabilities: jsonb("capabilities").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("custom_roles_org_name_idx").on(t.organizationId, t.name)]
+);

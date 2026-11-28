@@ -21,7 +21,7 @@ export default async function InventoryPage() {
   const ctx = await requireOrg();
   const t = await getT();
   const rows = await listInventory(ctx.orgId);
-  const readOnly = !can(ctx.role, "records:write");
+  const readOnly = !can(ctx, "records:write");
   const undated = rows.filter((r) => !r.item.expiresAt).length;
 
   return (

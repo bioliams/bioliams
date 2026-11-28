@@ -18,6 +18,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { DeployedFor } from "@/components/deployed-for";
 import { InstallAppButton } from "@/components/pwa";
 import { deploymentFor } from "@/lib/deployment";
+import { roleLabel, roleOptions } from "@/lib/services/roles";
 import {
   countUnread,
   describeNotification,
@@ -72,6 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       links: [
         { href: "/settings/types", label: t("nav.recordTypes") },
         { href: "/settings/members", label: t("nav.members") },
+        { href: "/settings/roles", label: t("nav.roles") },
         { href: "/settings/projects", label: t("nav.projects") },
         { href: "/settings/api-keys", label: t("nav.apiKeys") },
         { href: "/settings/ai", label: t("nav.aiAssistant") },
@@ -137,6 +139,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </p>
             <NavLink href="/settings/types">{t("nav.recordTypes")}</NavLink>
             <NavLink href="/settings/members">{t("nav.members")}</NavLink>
+            <NavLink href="/settings/roles">{t("nav.roles")}</NavLink>
             <NavLink href="/settings/projects">{t("nav.projects")}</NavLink>
             <NavLink href="/settings/api-keys">{t("nav.apiKeys")}</NavLink>
             <NavLink href="/settings/ai">{t("nav.aiAssistant")}</NavLink>
@@ -171,7 +174,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <ScanLine className="size-5" />
               </Link>
             </Button>
-            <UserMenu name={ctx.userName} role={ctx.role} image={ctx.userImage} />
+            <UserMenu name={ctx.userName} role={roleLabel(await roleOptions(ctx.orgId, t as never), ctx.role)} image={ctx.userImage} />
           </div>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>

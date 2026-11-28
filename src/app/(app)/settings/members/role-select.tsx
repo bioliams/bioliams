@@ -3,29 +3,32 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ROLES, type Role } from "@/lib/permissions";
 import { useT } from "@/i18n/client";
 import { setMemberRoleAction } from "./actions";
+
+export interface RoleChoice {
+  value: string;
+  label: string;
+  description: string;
+}
 
 export function RoleSelect({
   memberId,
   role,
+  options,
   disabled,
 }: {
   memberId: string;
   role: string;
+  options: RoleChoice[];
   disabled?: boolean;
 }) {
   const router = useRouter();
   const t = useT();
   const [pending, startTransition] = useTransition();
+  const label = (value: string) => options.find((o) => o.value === value)?.label ?? value;
 
-  if (disabled)
-    return (
-      <span className="text-sm">
-        {(ROLES as readonly string[]).includes(role) ? t(`roles.${role as Role}`) : role}
-      </span>
-    );
+  if (disabled) return <span className="text-sm">{label(role)}</span>;
 
   return (
     <select
@@ -41,18 +44,16 @@ export function RoleSelect({
             toast.error(result.error);
             return;
           }
-          toast.success(
-            t("settings.members.roleChanged", {
-              role: (ROLES as readonly string[]).includes(next) ? t(`roles.${next as Role}`) : next,
-            })
-          );
+          toast.success(t("settings.members.roleChanged", { role: label(next) }));
           router.refresh();
         });
       }}
     >
-      {ROLES.map((r) => (
-        <option key={r} value={r} title={t(`roles.desc.${r}`)}>
-          {t(`roles.${r}`)}
+      {/* A role deleted from under someone still shows, so the select isn't blank. */}
+      {!options.some((o) => o.value === role) && <option value={role}>{role}</option>}
+      {options.map((o) => (
+        <option key={o.value} value={o.value} title={o.description}>
+          {o.label}
         </option>
       ))}
     </select>

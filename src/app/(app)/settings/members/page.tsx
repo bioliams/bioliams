@@ -17,7 +17,9 @@ import { InviteForm } from "./invite-form";
 import { CopyLinkButton } from "./copy-link-button";
 import { PageHeader } from "@/components/page-header";
 import { RoleSelect } from "./role-select";
-import { can, ROLES, type Role } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
+import { roleLabel, roleOptions } from "@/lib/services/roles";
+import Link from "next/link";
 import { getT } from "@/i18n/server";
 import { managedAccounts } from "@/lib/auth";
 import { CreateUserForm, MemberActions } from "./user-admin";
@@ -25,8 +27,9 @@ import { CreateUserForm, MemberActions } from "./user-admin";
 export default async function MembersPage() {
   const ctx = await requireOrg();
   const t = await getT();
-  const roleName = (r: string) =>
-    (ROLES as readonly string[]).includes(r) ? t(`roles.${r as Role}`) : r;
+  const roles = await roleOptions(ctx.orgId, t as never);
+  const roleName = (r: string) => roleLabel(roles, r);
+  const choices = roles.map(({ value, label, description }) => ({ value, label, description }));
 
   const [members, invites] = await Promise.all([
     db
@@ -37,7 +40,7 @@ export default async function MembersPage() {
     db.select().from(invitation).where(eq(invitation.organizationId, ctx.orgId)),
   ]);
 
-  const canManage = can(ctx.role, "members:manage");
+  const canManage = can(ctx, "members:manage");
   // On a managed install the admin creates accounts; nobody is emailed.
   const managed = managedAccounts();
 
@@ -46,15 +49,22 @@ export default async function MembersPage() {
       <PageHeader title={t("settings.members.title")} description={t("settings.members.description")} />
 
       <dl className="grid gap-1 rounded-md border bg-muted/30 p-3 text-xs sm:grid-cols-2">
-        {ROLES.map((r) => (
-          <div key={r} className="flex gap-2">
-            <dt className="w-28 shrink-0 font-medium">{roleName(r)}</dt>
-            <dd className="text-muted-foreground">{t(`roles.desc.${r}`)}</dd>
+        {roles.map((r) => (
+          <div key={r.value} className="flex gap-2">
+            <dt className="w-28 shrink-0 font-medium">{r.label}</dt>
+            <dd className="text-muted-foreground">{r.description}</dd>
           </div>
         ))}
+        {canManage && (
+          <div className="sm:col-span-2">
+            <Link href="/settings/roles" className="text-primary hover:underline">
+              {t("settings.roles.manage")}
+            </Link>
+          </div>
+        )}
       </dl>
 
-      {canManage && (managed ? <CreateUserForm /> : <InviteForm />)}
+      {canManage && (managed ? <CreateUserForm roles={choices} /> : <InviteForm />)}
 
       <div className="overflow-x-auto rounded-md border bg-card shadow-sm">
         <Table>
@@ -85,7 +95,7 @@ export default async function MembersPage() {
                 </TableCell>
                 <TableCell>
                   {canManage ? (
-                    <RoleSelect memberId={m.id} role={m.role} disabled={m.userId === ctx.userId} />
+                    <RoleSelect memberId={m.id} role={m.role} options={choices} disabled={m.userId === ctx.userId} />
                   ) : (
                     <Badge variant="secondary">{roleName(m.role)}</Badge>
                   )}

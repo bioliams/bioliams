@@ -16,7 +16,7 @@ export async function createBiobankRequestAction(input: BiobankRequestInput): Pr
   const ctx = await requireOrg();
   try {
     // Anyone who works with records can ask; viewers are read-only.
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await createBiobankRequest(ctx.orgId, ctx.userId, ctx.projectIds, input);
     revalidatePath("/biobank");
     return { ok: true };
@@ -40,8 +40,8 @@ export async function setBiobankStatusAction(
       ctx.orgId,
       {
         id: ctx.userId,
-        canManage: can(ctx.role, "biobank:manage"),
-        canApprove: can(ctx.role, "biobank:approve"),
+        canManage: can(ctx, "biobank:manage"),
+        canApprove: can(ctx, "biobank:approve"),
       },
       id,
       status,

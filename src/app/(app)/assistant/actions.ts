@@ -31,7 +31,7 @@ export async function saveAiSettingsAction(input: {
 }): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "keys:manage");
+    requireCan(ctx, "keys:manage");
     await saveAiSettings(ctx.orgId, input);
     return { ok: true };
   } catch (err) {

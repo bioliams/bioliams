@@ -21,7 +21,7 @@ export async function createLocationAction(input: {
 }): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "storage:write");
+    requireCan(ctx, "storage:write");
     await createLocation(ctx.orgId, ctx.userId, input);
     revalidatePath("/locations");
     return { ok: true };
@@ -33,7 +33,7 @@ export async function createLocationAction(input: {
 export async function deleteLocationAction(id: string): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "storage:write");
+    requireCan(ctx, "storage:write");
     await deleteLocation(ctx.orgId, ctx.userId, id);
     revalidatePath("/locations");
     return { ok: true };
@@ -51,7 +51,7 @@ export async function assignPositionAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "storage:write");
+    requireCan(ctx, "storage:write");
     await updateEntity(ctx.orgId, ctx.userId, entityId, { locationId, positionRow, positionCol });
     revalidatePath("/locations");
     return { ok: true };

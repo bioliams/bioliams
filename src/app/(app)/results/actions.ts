@@ -26,7 +26,7 @@ export async function saveAnalyteAction(id: string | null, input: AnalyteInput):
   const ctx = await requireOrg();
   try {
     // Defining what a lab measures is schema, like defining record types.
-    requireCan(ctx.role, "schema:write");
+    requireCan(ctx, "schema:write");
     if (id) await updateAnalyte(ctx.orgId, ctx.userId, id, input);
     else await createAnalyte(ctx.orgId, ctx.userId, input);
     revalidate();
@@ -39,7 +39,7 @@ export async function saveAnalyteAction(id: string | null, input: AnalyteInput):
 export async function archiveAnalyteAction(id: string, archived: boolean): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "schema:write");
+    requireCan(ctx, "schema:write");
     await setAnalyteArchived(ctx.orgId, ctx.userId, id, archived);
     revalidate();
     return { ok: true };
@@ -51,7 +51,7 @@ export async function archiveAnalyteAction(id: string, archived: boolean): Promi
 export async function addDefaultAnalytesAction(): Promise<ActionResult<number>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "schema:write");
+    requireCan(ctx, "schema:write");
     const added = await addDefaultAnalytes(ctx.orgId, ctx.userId);
     revalidate();
     return { ok: true, value: added };
@@ -67,7 +67,7 @@ export async function saveResultsAction(
 ): Promise<ActionResult<number>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const { changed } = await saveResults(ctx.orgId, ctx.userId, entityId, entries, ctx.projectIds);
     revalidatePath("/results");
     if (path) revalidatePath(path);
@@ -96,7 +96,7 @@ export async function importResultsAction(
 ): Promise<ActionResult<{ saved: number; failures: { row: number; message: string }[] }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     if (rows.length > 5000) throw new Error("At most 5000 rows per import");
     const value = await importResults(ctx.orgId, ctx.userId, ctx.projectIds, rows);
     revalidatePath("/results");

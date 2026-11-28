@@ -17,7 +17,7 @@ export async function createProjectAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     await createProject(ctx.orgId, ctx.userId, { name, description });
     revalidatePath("/settings/projects");
     return { ok: true };
@@ -29,7 +29,7 @@ export async function createProjectAction(
 export async function deleteProjectAction(projectId: string): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     await deleteProject(ctx.orgId, ctx.userId, projectId);
     revalidatePath("/settings/projects");
     return { ok: true };
@@ -45,7 +45,7 @@ export async function setProjectMemberAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     await setProjectMember(ctx.orgId, ctx.userId, projectId, userId, member);
     revalidatePath("/settings/projects");
     return { ok: true };
@@ -62,7 +62,7 @@ export async function setEntityProjectAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await setEntityProject(ctx.orgId, ctx.userId, entityId, projectId);
     revalidatePath(`/t/${slug}/${displayId}`);
     revalidatePath(`/t/${slug}`);

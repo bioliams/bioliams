@@ -20,7 +20,7 @@ export async function createEntityTypeAction(input: {
 }): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "schema:write");
+    requireCan(ctx, "schema:write");
     const row = await createEntityType(ctx.orgId, ctx.userId, input);
     revalidatePath("/settings/types");
     revalidatePath("/", "layout");
@@ -36,7 +36,7 @@ export async function updateEntityTypeAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "schema:write");
+    requireCan(ctx, "schema:write");
     await updateEntityType(ctx.orgId, ctx.userId, typeId, input);
     revalidatePath("/settings/types");
     revalidatePath("/", "layout");
@@ -49,7 +49,7 @@ export async function updateEntityTypeAction(
 export async function deleteEntityTypeAction(typeId: string): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "schema:write");
+    requireCan(ctx, "schema:write");
     await deleteEntityType(ctx.orgId, ctx.userId, typeId);
     revalidatePath("/settings/types");
     revalidatePath("/", "layout");

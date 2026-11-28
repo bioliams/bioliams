@@ -16,7 +16,7 @@ export async function updateInventoryAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await updateInventory(ctx.orgId, ctx.userId, entityId, input);
     revalidatePath("/inventory");
     revalidatePath("/inventory/use");
@@ -38,7 +38,7 @@ export async function consumeInventoryAction(
 ): Promise<ActionResult<{ entityId: string; name: string; quantity: string; unit: string }[]>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const value = await consumeInventoryMany(ctx.orgId, ctx.userId, entries);
     revalidatePath("/inventory/use");
     revalidatePath("/inventory");

@@ -13,7 +13,7 @@ export async function splitEntityAction(
 ): Promise<ActionResult<{ created: number; remaining: string | null; unit: string }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     const value = await splitIntoAliquots(ctx.orgId, ctx.userId, entityId, input);
     revalidatePath(`/t/${slug}`);
     revalidatePath("/inventory");

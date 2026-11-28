@@ -28,7 +28,7 @@ export default async function AiSettingsPage() {
         description={t("settings.ai.description")}
       />
       <AiSettingsForm
-        canEdit={can(ctx.role, "keys:manage")}
+        canEdit={can(ctx, "keys:manage")}
         current={{
           baseUrl: row?.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta/openai",
           model: row?.model ?? "gemini-flash-latest",

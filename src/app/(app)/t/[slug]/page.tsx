@@ -83,7 +83,7 @@ export default async function RegistryPage({
         sort: sort ?? "",
         dir: direction,
       }}
-      canWrite={can(ctx.role, "records:write")}
+      canWrite={can(ctx, "records:write")}
     />
   );
 }

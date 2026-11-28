@@ -23,7 +23,7 @@ export default async function AssistantPage() {
         title={t("assistant.title")}
         description={t("assistant.description")}
         actions={
-          can(ctx.role, "keys:manage") && (
+          can(ctx, "keys:manage") && (
             <Button variant="outline" asChild>
               <Link href="/settings/ai">{t("assistant.settings")}</Link>
             </Button>

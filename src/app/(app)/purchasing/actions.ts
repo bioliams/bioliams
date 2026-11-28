@@ -17,7 +17,7 @@ export async function createPurchaseAction(input: PurchaseInput): Promise<Action
   try {
     // Anyone who can register a record can ask for something to be bought;
     // approving it is the part that needs authority.
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await createPurchase(ctx.orgId, ctx.userId, input);
     revalidatePath("/purchasing");
     return { ok: true };
@@ -32,7 +32,7 @@ export async function updatePurchaseAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await updatePurchase(ctx.orgId, ctx.userId, id, input);
     revalidatePath("/purchasing");
     return { ok: true };
@@ -49,7 +49,7 @@ export async function setPurchaseStatusAction(
   try {
     // Approving, ordering and receiving spend the lab's money and change stock,
     // so they sit with the people who manage the lab rather than every member.
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     const row = await setPurchaseStatus(ctx.orgId, ctx.userId, id, status);
     revalidatePath("/purchasing");
     revalidatePath("/inventory");

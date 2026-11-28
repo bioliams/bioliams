@@ -12,9 +12,9 @@ export async function generateMetadata() {
 
 export default async function BiobankPage() {
   const ctx = await requireOrg();
-  const canManage = can(ctx.role, "biobank:manage");
-  const canApprove = can(ctx.role, "biobank:approve");
-  const canRequest = can(ctx.role, "records:write");
+  const canManage = can(ctx, "biobank:manage");
+  const canApprove = can(ctx, "biobank:approve");
+  const canRequest = can(ctx, "records:write");
   const [rows, stock] = await Promise.all([
     listBiobankRequests(ctx.orgId),
     // Requesters pick from stock when asking; the biobank takes from it.

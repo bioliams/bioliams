@@ -5,7 +5,8 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { member } from "@/db/schema";
 import { requireOrg } from "@/lib/tenant";
-import { requireCan, ROLES, type Role } from "@/lib/permissions";
+import { requireCan } from "@/lib/permissions";
+import { assertRoleExists, deleteCustomRole, saveCustomRole, type RoleInput } from "@/lib/services/roles";
 import { logAudit } from "@/lib/audit";
 import { ServiceError } from "@/lib/service-error";
 import { type ActionResult, actionError } from "@/lib/action-result";
@@ -22,8 +23,8 @@ export async function setMemberRoleAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
-    if (!ROLES.includes(role as Role)) throw new ServiceError("Unknown role", 400);
+    requireCan(ctx, "members:manage");
+    await assertRoleExists(ctx.orgId, role);
 
     const [target] = await db
       .select()
@@ -79,7 +80,7 @@ export async function createUserAction(input: {
 }): Promise<ActionResult<{ username: string; password: string }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     const { username, password } = await createManagedUser(ctx.orgId, ctx.userId, input);
     revalidatePath("/settings/members");
     return { ok: true, value: { username, password } };
@@ -94,7 +95,7 @@ export async function resetPasswordAction(
 ): Promise<ActionResult<{ username: string; password: string }>> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     const value = await resetMemberPassword(ctx.orgId, ctx.userId, memberId, password);
     return { ok: true, value };
   } catch (err) {
@@ -105,7 +106,7 @@ export async function resetPasswordAction(
 export async function removeMemberAction(memberId: string): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "members:manage");
+    requireCan(ctx, "members:manage");
     await removeMember(ctx.orgId, ctx.userId, memberId);
     revalidatePath("/settings/members");
     return { ok: true };
@@ -118,6 +119,32 @@ export async function changeOwnPasswordAction(current: string, next: string): Pr
   const ctx = await requireOrg();
   try {
     await changeOwnPassword(ctx.userId, current, next);
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function saveRoleAction(id: string | null, input: RoleInput): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx, "members:manage");
+    await saveCustomRole(ctx.orgId, ctx.userId, id, input);
+    revalidatePath("/settings/roles");
+    revalidatePath("/settings/members");
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function deleteRoleAction(id: string): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx, "members:manage");
+    await deleteCustomRole(ctx.orgId, ctx.userId, id);
+    revalidatePath("/settings/roles");
+    revalidatePath("/settings/members");
     return { ok: true };
   } catch (err) {
     return actionError(err);

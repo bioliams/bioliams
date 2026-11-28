@@ -38,8 +38,8 @@ export default async function PurchasingPage() {
         label: `${entity.displayId} ${entity.name}`,
         unit: item.unit,
       }))}
-      canRequest={can(ctx.role, "records:write")}
-      canDecide={can(ctx.role, "members:manage")}
+      canRequest={can(ctx, "records:write")}
+      canDecide={can(ctx, "members:manage")}
     />
   );
 }

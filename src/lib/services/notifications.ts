@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  customRoles,
   biobankRequests,
   entities,
   entityTypes,
@@ -22,7 +23,7 @@ import { baseUrl } from "@/lib/auth";
 import type { T } from "@/i18n/translate";
 import { projectScope } from "./projects";
 import { hasMovements } from "./inventory";
-import { can, type Capability } from "@/lib/permissions";
+import { can, cleanCapabilities, CUSTOM_PREFIX, type Capability } from "@/lib/permissions";
 import type { Tx } from "@/db";
 
 /** Roles that hear about alarms by email; everyone sees them in the app. */
@@ -375,7 +376,15 @@ export async function membersWho(orgId: string, capability: Capability, tx: Tx |
     .from(member)
     .innerJoin(user, eq(member.userId, user.id))
     .where(eq(member.organizationId, orgId));
-  return rows.filter((r) => can(r.role, capability));
+  // Custom roles grant whatever the lab gave them, so look those up too.
+  const custom = await tx
+    .select({ id: customRoles.id, capabilities: customRoles.capabilities })
+    .from(customRoles)
+    .where(eq(customRoles.organizationId, orgId));
+  const grants = new Map(custom.map((c) => [`${CUSTOM_PREFIX}${c.id}`, cleanCapabilities(c.capabilities)]));
+  return rows.filter((r) =>
+    grants.has(r.role) ? grants.get(r.role)!.includes(capability) : can(r.role, capability)
+  );
 }
 
 /**

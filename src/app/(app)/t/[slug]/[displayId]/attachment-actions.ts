@@ -15,7 +15,7 @@ export async function uploadAttachmentAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await getEntity(ctx.orgId, entityId); // ensures the entity belongs to this org
     const file = formData.get("file");
     if (!(file instanceof File)) return { error: "No file provided" };
@@ -34,7 +34,7 @@ export async function deleteAttachmentAction(
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
-    requireCan(ctx.role, "records:write");
+    requireCan(ctx, "records:write");
     await deleteAttachment(ctx.orgId, ctx.userId, id);
     revalidatePath(`/t/${typeSlug}/${displayId}`);
     return { ok: true };

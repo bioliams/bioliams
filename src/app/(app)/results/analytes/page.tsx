@@ -14,7 +14,7 @@ export default async function AnalytesPage() {
   const list = await listAnalytes(ctx.orgId, { includeArchived: true });
   return (
     <AnalytesManager
-      canDefine={can(ctx.role, "schema:write")}
+      canDefine={can(ctx, "schema:write")}
       analytes={list.map((a) => ({
         id: a.id,
         name: a.name,

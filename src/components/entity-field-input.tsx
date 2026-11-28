@@ -2,6 +2,7 @@
 
 import type { FieldDef } from "@/db/schema/lims";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/date-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -93,11 +94,10 @@ export function EntityFieldInput({ field, value, error, onChange }: Props) {
       break;
     case "date":
       control = (
-        <Input
+        <DateInput
           id={id}
-          type="date"
           value={(value as string) ?? ""}
-          onChange={(e) => onChange(e.target.value || null)}
+          onChange={(iso) => onChange(iso || null)}
         />
       );
       break;

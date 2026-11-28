@@ -42,6 +42,16 @@ const en = {
   readOnlyRole: "Your role can’t change this.",
   language: "Language",
   pageOf: "Page {page} of {pages}",
+  datePicker: {
+    open: "Pick a date",
+    today: "Today",
+    clear: "Clear",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    previousYear: "Previous year",
+    nextYear: "Next year",
+    invalid: "Not a valid date",
+  },
 };
 
 const fa: typeof en = {
@@ -88,6 +98,16 @@ const fa: typeof en = {
   readOnlyRole: "نقش شما اجازهٔ تغییر این مورد را نمی‌دهد.",
   language: "زبان",
   pageOf: "صفحهٔ {page} از {pages}",
+  datePicker: {
+    open: "انتخاب تاریخ",
+    today: "امروز",
+    clear: "پاک کردن",
+    previousMonth: "ماه قبل",
+    nextMonth: "ماه بعد",
+    previousYear: "سال قبل",
+    nextYear: "سال بعد",
+    invalid: "تاریخ معتبر نیست",
+  },
 };
 
 const messages = { en, fa };

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -174,11 +175,16 @@ export function ResultsSheet({
       </PageHeader>
 
       {analytes.length === 0 ? (
-        <div className="rounded-md border bg-card p-10 text-center text-sm text-muted-foreground">
-          {t("results.noAnalytes")}{" "}
-          <Link href="/results/analytes" className="text-primary hover:underline">
-            {t("results.setUpAnalytes")}
-          </Link>
+        <div className="rounded-lg border bg-card">
+          <EmptyState
+            art="tubes"
+            title={t("results.noAnalytes")}
+            action={
+              <Button asChild size="sm">
+                <Link href="/results/analytes">{t("results.setUpAnalytes")}</Link>
+              </Button>
+            }
+          />
         </div>
       ) : (
         <div className="overflow-x-auto rounded-md border bg-card shadow-sm">

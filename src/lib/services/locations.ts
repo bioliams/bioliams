@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, isNull, ne, isNotNull, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import { locations, entities } from "@/db/schema";
+import { locations, entities, entityTypes } from "@/db/schema";
 import { logAudit } from "@/lib/audit";
 import { ServiceError } from "@/lib/service-error";
 import { MAX_GRID_COLS, MAX_GRID_ROWS, positionProblem } from "@/lib/well";
@@ -222,8 +222,18 @@ export async function deleteLocation(orgId: string, actorId: string | null, id: 
 /** Entities stored directly in a location (used for the box grid view). */
 export async function getLocationContents(orgId: string, locationId: string) {
   return db
-    .select()
+    .select({
+      id: entities.id,
+      displayId: entities.displayId,
+      name: entities.name,
+      positionRow: entities.positionRow,
+      positionCol: entities.positionCol,
+      typeSlug: entityTypes.slug,
+      typeName: entityTypes.name,
+      typeColor: entityTypes.color,
+    })
     .from(entities)
+    .innerJoin(entityTypes, eq(entities.entityTypeId, entityTypes.id))
     .where(
       and(
         eq(entities.organizationId, orgId),

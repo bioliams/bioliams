@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { requireOrg } from "@/lib/tenant";
 import {
   describeNotification,
@@ -122,11 +123,11 @@ export default async function NotificationsPage({
           </div>
         ))}
         {rows.length === 0 && (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            {resolved
-              ? t("alerts.page.noneResolved")
-              : t("alerts.page.allClear")}
-          </p>
+          <EmptyState
+            art={resolved ? "clipboard" : "clear"}
+            title={resolved ? t("alerts.page.noneResolved") : t("alerts.page.allClear")}
+            hint={resolved ? undefined : t("alerts.page.allClearHint")}
+          />
         )}
       </div>
     </div>

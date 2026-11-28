@@ -45,6 +45,7 @@ const en = {
     resolvedAt: "resolved {when}",
     noneResolved: "No resolved alarms yet.",
     allClear: "All clear — nothing expired, expiring or out of stock.",
+    allClearHint: "Nothing has expired, run low, or is waiting on you.",
   },
 };
 
@@ -95,6 +96,7 @@ const fa: typeof en = {
     resolvedAt: "برطرف: {when}",
     noneResolved: "هنوز هشدار برطرف‌شده‌ای وجود ندارد.",
     allClear: "همه‌چیز مرتب است — هیچ موردی منقضی، نزدیک به انقضا یا تمام‌شده نیست.",
+    allClearHint: "هیچ چیزی منقضی نشده، کم نیامده یا منتظر شما نیست.",
   },
 };
 

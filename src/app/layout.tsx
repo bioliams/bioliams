@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { deploymentAccentCss } from "@/lib/deployment";
-import { Geist, Geist_Mono, Vazirmatn } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaProvider } from "@/components/pwa";
@@ -21,9 +22,14 @@ const geistMono = Geist_Mono({
 
 // Persian script; Latin text inside Persian pages (IDs, units) still falls
 // back to Geist through the font stack.
-const vazirmatn = Vazirmatn({
+// Shipped with the app (src/app/fonts), not fetched from Google at build
+// time: servers in Iran can't reach Google Fonts, and then the build quietly
+// fell back to whatever font each device had.
+const vazirmatn = localFont({
+  src: "./fonts/Vazirmatn-arabic.woff2",
   variable: "--font-vazirmatn",
-  subsets: ["arabic", "latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
 export const metadata: Metadata = {

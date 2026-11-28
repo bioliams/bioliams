@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { requireOrg } from "@/lib/tenant";
 import { getTypeCounts } from "@/lib/services/entity-types";
-import { listLowStock } from "@/lib/services/inventory";
 import { listAudit } from "@/lib/services/audit";
 import {
   registrationsByWeek,
@@ -11,9 +10,12 @@ import {
   summaryNumbers,
 } from "@/lib/services/analytics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { actionLabel } from "@/lib/audit-summary";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
+import { labOverview } from "@/lib/services/overview";
+import { can } from "@/lib/permissions";
+import { Freezers, StockHealth, WaitingOnYou, Welcome } from "./dashboard-parts";
 import { ActorChip } from "@/components/actor-chip";
 import { BarChart, DualBarChart, HBarList } from "@/components/charts";
 import { getT } from "@/i18n/server";
@@ -30,10 +32,13 @@ export default async function DashboardPage() {
   const ctx = await requireOrg();
   const t = await getT();
 
-  const [counts, lowStock, recent] = await Promise.all([
+  const [counts, recent, overview] = await Promise.all([
     getTypeCounts(ctx.orgId),
-    listLowStock(ctx.orgId),
-    listAudit(ctx.orgId, { limit: 15 }),
+    listAudit(ctx.orgId, { limit: 10 }),
+    labOverview(ctx.orgId, ctx.userId, {
+      approve: can(ctx, "biobank:approve"),
+      prepare: can(ctx, "biobank:manage"),
+    }),
   ]);
 
   const [regs, flow, topItems, byMember, totals] = await Promise.all([
@@ -53,98 +58,72 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("dashboard.title")} description={t("dashboard.description")} />
+      <Welcome name={ctx.userName} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {counts.map((c) => (
-          <Link key={c.typeId} href={`/t/${c.slug}`}>
-            <Card className="transition-colors hover:border-primary/40">
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <span
-                    className="inline-block size-2 rounded-full"
-                    style={{ backgroundColor: c.color ?? "#64748b" }}
-                  />
-                  {c.name}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-semibold tabular-nums">{c.total}</p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-        {counts.length === 0 && (
-          <Card className="sm:col-span-2 lg:col-span-4">
-            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              {t("dashboard.noTypes")}
+      <WaitingOnYou waiting={overview.waiting} />
+
+      <div className="grid gap-4 lg:grid-cols-5">
+        <StockHealth health={overview.health} attention={overview.attention} className="lg:col-span-3" />
+        <Freezers freezers={overview.freezers} className="lg:col-span-2" />
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-muted-foreground">{t("dashboard.records")}</h2>
+        {counts.length === 0 ? (
+          <Card>
+            <CardContent className="p-0">
+              <EmptyState art="flask" title={t("dashboard.noTypes")} />
             </CardContent>
           </Card>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {counts.map((c) => (
+              <Link key={c.typeId} href={`/t/${c.slug}`} className="lift group relative overflow-hidden rounded-xl border bg-card p-4">
+                <span
+                  className="absolute inset-y-0 start-0 w-1"
+                  style={{ backgroundColor: c.color ?? "#64748b" }}
+                  aria-hidden
+                />
+                <p className="text-sm text-muted-foreground">{c.name}</p>
+                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{c.total}</p>
+                <span
+                  className="pointer-events-none absolute -bottom-6 -end-6 size-20 rounded-full opacity-10 transition-opacity group-hover:opacity-20"
+                  style={{ backgroundColor: c.color ?? "#64748b" }}
+                  aria-hidden
+                />
+              </Link>
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t("dashboard.lowStock")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {lowStock.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("dashboard.allAbove")}</p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {lowStock.map(({ item, entity, typeSlug }) => (
-                  <li key={item.id} className="flex items-center justify-between gap-2">
-                    <Link href={`/t/${typeSlug}/${entity.displayId}`} className="hover:underline">
-                      {entity.name}
-                    </Link>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <Badge variant="destructive">
-                        {t("dashboard.left", { quantity: item.quantity, unit: item.unit })}
-                      </Badge>
-                      <Link
-                        href="/purchasing"
-                        className="text-xs text-primary hover:underline"
-                      >
-                        {t("dashboard.requestMore")}
-                      </Link>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t("dashboard.recent")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recent.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("dashboard.nothingYet")}</p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {recent.map(({ entry, actorName, actorImage }) => (
-                  <li key={entry.id} className="flex justify-between gap-3">
-                    <span className="min-w-0 truncate">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t("dashboard.recent")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recent.length === 0 ? (
+            <EmptyState compact art="clipboard" title={t("dashboard.nothingYet")} />
+          ) : (
+            <ol className="relative space-y-3 border-s ps-5 text-sm">
+              {recent.map(({ entry, actorName, actorImage }) => (
+                <li key={entry.id} className="relative">
+                  <span className="absolute -start-[1.6rem] top-1.5 size-2.5 rounded-full border-2 border-card bg-primary" aria-hidden />
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="min-w-0">
                       <span className="font-medium">{actionLabel(entry.action, t)}</span>
-                      {" — "}
-                      <span className="text-muted-foreground">
-                        {entry.targetLabel ?? entry.targetId}
-                      </span>
+                      <span className="text-muted-foreground"> — {entry.targetLabel ?? entry.targetId}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                      <ActorChip name={actorName} image={actorImage} /> ·{" "}
-                      {formatDate(entry.createdAt, t.locale)}
+                      <ActorChip name={actorName} image={actorImage} /> · {formatDate(entry.createdAt, t.locale)}
                     </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </CardContent>
+      </Card>
        <div className="space-y-4">
       <PageHeader
         title={t("dashboard.analytics")}

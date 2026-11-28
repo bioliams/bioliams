@@ -143,7 +143,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <OfflineStatus userId={ctx.userId} />
         <main className="flex-1 p-4 md:p-6">
-          <OfflineProvider userId={ctx.userId}>{children}</OfflineProvider>
+          <OfflineProvider userId={ctx.userId}>
+            <div className="page-enter mx-auto w-full max-w-[1400px] space-y-0">{children}</div>
+          </OfflineProvider>
         </main>
         <CommandPalette />
       </div>

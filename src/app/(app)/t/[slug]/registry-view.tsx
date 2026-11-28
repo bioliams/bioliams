@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -434,11 +435,8 @@ export function RegistryView({
             ))}
             {rows.length === 0 && (
               <TableRow>
-                <TableCell
-                  colSpan={4 + columns.length}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  {t("registry.empty")}
+                <TableCell colSpan={4 + columns.length} className="p-0">
+                  <EmptyState art="tubes" title={t("registry.empty")} hint={t("registry.emptyHint")} />
                 </TableCell>
               </TableRow>
             )}

@@ -1,0 +1,296 @@
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CalendarClock,
+  CheckCheck,
+  FlaskConical,
+  HandHelping,
+  PackageCheck,
+  PackageX,
+  ScanLine,
+  Snowflake,
+  Stamp,
+  TimerOff,
+} from "lucide-react";
+import { getT } from "@/i18n/server";
+import { intlTag } from "@/i18n/config";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty-state";
+import { Amount } from "@/components/amount";
+import { cn } from "@/lib/utils";
+import type { FreezerSummary } from "@/lib/services/overview";
+
+/** The band at the top: who you are, what day it is, and the three things people come to do. */
+export async function Welcome({ name }: { name: string }) {
+  const t = await getT();
+  const today = new Intl.DateTimeFormat(intlTag(t.locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: t.locale === "fa" ? "Asia/Tehran" : undefined,
+  }).format(new Date());
+  const first = name.trim().split(/\s+/)[0] ?? name;
+  const actions = [
+    { href: "/inventory/use", label: t("nav.useStock"), Icon: FlaskConical },
+    { href: "/scan", label: t("nav.scan"), Icon: ScanLine },
+    { href: "/biobank", label: t("dashboard.askBiobank"), Icon: HandHelping },
+  ];
+  return (
+    <section className="relative overflow-hidden rounded-2xl border bg-card px-6 py-7 shadow-sm">
+      {/* Soft washes of the two brand colours, and a few drifting "cells". */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_80%_at_0%_0%,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_70%),radial-gradient(ellipse_45%_70%_at_100%_100%,color-mix(in_oklab,var(--brand-2)_14%,transparent),transparent_70%)] rtl:scale-x-[-1]"
+      />
+      <svg aria-hidden className="pointer-events-none absolute -end-6 -top-6 h-44 w-44 opacity-[0.16]" viewBox="0 0 100 100">
+        <circle cx="62" cy="38" r="22" fill="none" stroke="var(--primary)" strokeWidth="1.5" />
+        <circle cx="62" cy="38" r="8" fill="var(--primary)" />
+        <circle cx="28" cy="70" r="12" fill="none" stroke="var(--brand-2)" strokeWidth="1.5" />
+        <circle cx="28" cy="70" r="4" fill="var(--brand-2)" />
+        <circle cx="86" cy="80" r="6" fill="none" stroke="var(--primary)" strokeWidth="1.5" />
+        <path d="M44 50 L34 62 M70 58 L82 75" stroke="var(--muted-foreground)" strokeWidth="1" />
+      </svg>
+      <div className="relative flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <p className="text-sm text-muted-foreground">{today}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{t("dashboard.welcome", { name: first })}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.welcomeSub")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {actions.map(({ href, label, Icon }, i) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                "lift inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium",
+                i === 0 ? "border-transparent bg-primary text-primary-foreground" : "bg-card/80 backdrop-blur"
+              )}
+            >
+              <Icon className="size-4" />
+              {label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type Waiting = {
+  toApprove: number;
+  toPrepare: number;
+  readyForMe: number;
+  out: number;
+  expired: number;
+  low: number;
+  expiring: number;
+};
+
+/** The things that need this person, as tiles — or a quiet "all clear". */
+export async function WaitingOnYou({ waiting }: { waiting: Waiting }) {
+  const t = await getT();
+  const tiles = [
+    { n: waiting.toApprove, label: t("dashboard.waiting.toApprove"), href: "/biobank", Icon: Stamp, tone: "sky" },
+    { n: waiting.readyForMe, label: t("dashboard.waiting.readyForMe"), href: "/biobank", Icon: PackageCheck, tone: "emerald" },
+    { n: waiting.toPrepare, label: t("dashboard.waiting.toPrepare"), href: "/biobank", Icon: HandHelping, tone: "indigo" },
+    { n: waiting.out, label: t("dashboard.waiting.out"), href: "/notifications", Icon: PackageX, tone: "red" },
+    { n: waiting.expired, label: t("dashboard.waiting.expired"), href: "/notifications", Icon: TimerOff, tone: "red" },
+    { n: waiting.low, label: t("dashboard.waiting.low"), href: "/inventory", Icon: AlertTriangle, tone: "amber" },
+    { n: waiting.expiring, label: t("dashboard.waiting.expiring"), href: "/notifications", Icon: CalendarClock, tone: "amber" },
+  ].filter((x) => x.n > 0);
+
+  const TONE: Record<string, string> = {
+    sky: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    emerald: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    indigo: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+    red: "bg-red-500/10 text-red-700 dark:text-red-300",
+    amber: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  };
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold text-muted-foreground">{t("dashboard.waiting.title")}</h2>
+      {tiles.length === 0 ? (
+        <div className="flex items-center gap-4 rounded-xl border bg-card px-5 py-4">
+          <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300">
+            <CheckCheck className="size-5" />
+          </span>
+          <div>
+            <p className="font-medium">{t("dashboard.waiting.clear")}</p>
+            <p className="text-sm text-muted-foreground">{t("dashboard.waiting.clearHint")}</p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {tiles.map(({ n, label, href, Icon, tone }) => (
+            <Link key={label} href={href} className="lift group flex items-center gap-3 rounded-xl border bg-card p-4">
+              <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", TONE[tone])}>
+                <Icon className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-2xl font-semibold leading-none tracking-tight tabular-nums">{n}</span>
+                <span className="mt-1 block truncate text-sm text-muted-foreground">{label}</span>
+              </span>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-foreground rtl:-scale-x-100" />
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+type Health = { out: number; expired: number; low: number; expiring: number; ok: number; untracked: number };
+
+/** Every stock item in one bar, coloured by how it's doing, and the worst of them by name. */
+export async function StockHealth({
+  health,
+  attention,
+  className,
+}: {
+  health: Health;
+  attention: { name: string; href: string; kind: "out" | "expired" | "low" | "expiring"; quantity: string; unit: string }[];
+  className?: string;
+}) {
+  const t = await getT();
+  const parts = [
+    { key: "out", n: health.out, color: "bg-red-500", label: t("dashboard.health.out") },
+    { key: "expired", n: health.expired, color: "bg-rose-700", label: t("dashboard.health.expired") },
+    { key: "low", n: health.low, color: "bg-amber-500", label: t("dashboard.health.low") },
+    { key: "expiring", n: health.expiring, color: "bg-yellow-400", label: t("dashboard.health.expiring") },
+    { key: "ok", n: health.ok, color: "bg-emerald-500", label: t("dashboard.health.ok") },
+    { key: "untracked", n: health.untracked, color: "bg-muted-foreground/25", label: t("dashboard.health.untracked") },
+  ];
+  const total = parts.reduce((s, p) => s + p.n, 0);
+  // Records nobody has counted yet (tubes, mostly) say nothing about health:
+  // they're in the legend, not the bar.
+  const counted = total - health.untracked;
+  const healthy = total ? Math.round((health.ok / Math.max(1, total - health.untracked)) * 100) : 0;
+  const BADGE: Record<string, string> = {
+    out: "bg-red-500/10 text-red-700 dark:text-red-300",
+    expired: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    low: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    expiring: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-200",
+  };
+
+  return (
+    <Card className={className}>
+      <CardHeader className="flex-row items-baseline justify-between space-y-0">
+        <CardTitle className="text-base">{t("dashboard.health.title")}</CardTitle>
+        {total > 0 && (
+          <span className="text-sm text-muted-foreground">
+            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">{healthy}%</span>{" "}
+            {t("dashboard.health.healthy")}
+          </span>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {total === 0 ? (
+          <EmptyState compact art="flask" title={t("inventory.empty")} />
+        ) : (
+          <>
+            <div className="flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={t("dashboard.health.title")}>
+              {parts
+                .filter((p) => p.n > 0 && p.key !== "untracked")
+                .map((p) => (
+                  <div key={p.key} className={cn("h-full", p.color)} style={{ width: `${(p.n / Math.max(1, counted)) * 100}%` }} title={`${p.label}: ${p.n}`} />
+                ))}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+              {parts
+                .filter((p) => p.n > 0)
+                .map((p) => (
+                  <span key={p.key} className="flex items-center gap-1.5">
+                    <span className={cn("size-2.5 rounded-full", p.color)} />
+                    {p.label} <span className="font-medium text-foreground tabular-nums">{p.n}</span>
+                  </span>
+                ))}
+            </div>
+            {attention.length > 0 ? (
+              <ul className="divide-y rounded-lg border text-sm">
+                {attention.map((a) => (
+                  <li key={a.href} className="flex items-center gap-3 px-3 py-2">
+                    <Link href={a.href} className="min-w-0 flex-1 truncate hover:underline">
+                      {a.name}
+                    </Link>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", BADGE[a.kind])}>
+                      {t(`dashboard.health.${a.kind}`)} · <Amount value={Number(a.quantity)} unit={a.unit} />
+                    </span>
+                    {(a.kind === "out" || a.kind === "low") && (
+                      <Link href="/purchasing" className="shrink-0 text-xs text-primary hover:underline">
+                        {t("dashboard.requestMore")}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("dashboard.allAbove")}</p>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Each freezer and how full its boxes are. */
+export async function Freezers({ freezers, className }: { freezers: FreezerSummary[]; className?: string }) {
+  const t = await getT();
+  return (
+    <Card className={className}>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-base">{t("dashboard.freezers.title")}</CardTitle>
+        <Link href="/locations" className="text-xs text-primary hover:underline">
+          {t("dashboard.freezers.all")}
+        </Link>
+      </CardHeader>
+      <CardContent>
+        {freezers.length === 0 ? (
+          <EmptyState compact art="box" title={t("storage.none")} />
+        ) : (
+          <ul className="space-y-3">
+            {freezers.map((f) => {
+              const fill = f.wells ? f.used / f.wells : 0;
+              return (
+                <li key={f.id}>
+                  <Link href={`/locations?id=${f.id}`} className="group block rounded-lg p-2 -m-2 transition-colors hover:bg-muted/50">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_oklab,var(--brand-2)_14%,transparent)] text-[var(--brand-2)]">
+                        <Snowflake className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="truncate text-sm font-medium">{f.name}</p>
+                          {f.wells > 0 && <span className="text-xs tabular-nums text-muted-foreground">{Math.round(fill * 100)}%</span>}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {f.wells > 0
+                            ? t("dashboard.freezers.summary", { boxes: f.boxes, used: f.used, wells: f.wells })
+                            : t("storage.itemsInside", { count: f.items })}
+                        </p>
+                      </div>
+                    </div>
+                    {f.wells > 0 && (
+                      <div className="ms-12 mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={cn(
+                            "h-full rounded-full",
+                            fill > 0.9 ? "bg-red-500" : fill > 0.75 ? "bg-amber-500" : "bg-gradient-to-r from-[var(--brand-2)] to-primary"
+                          )}
+                          style={{ width: `${Math.max(fill * 100, fill > 0 ? 3 : 0)}%` }}
+                        />
+                      </div>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -48,8 +48,13 @@ export function deploymentAccentCss(): string | null {
   // The active sidebar item takes a soft tint of the same colour.
   const tint = (c: string) =>
     `--sidebar-accent:color-mix(in oklab,${c} 16%,transparent);--sidebar-accent-foreground:var(--foreground)`;
+  // An optional second colour (DEPLOYMENT_ACCENT_2 / _2_DARK) for gradients
+  // and highlights, so a two-colour brand keeps both its colours.
+  const two = process.env.DEPLOYMENT_ACCENT_2?.trim();
+  const twoDark = process.env.DEPLOYMENT_ACCENT_2_DARK?.trim() || two;
+  const brand2 = (c: string | undefined) => (c && HEX.test(c) ? `;--brand-2:${c}` : "");
   return (
-    `:root{--primary:${light};--sidebar-primary:${light};--ring:${light};${tint(light)}}` +
-    `.dark{--primary:${dark};--sidebar-primary:${dark};--ring:${dark};--primary-foreground:#1d2125;${tint(dark)}}`
+    `:root{--primary:${light};--sidebar-primary:${light};--ring:${light};${tint(light)}${brand2(two)}}` +
+    `.dark{--primary:${dark};--sidebar-primary:${dark};--ring:${dark};--primary-foreground:#1d2125;${tint(dark)}${brand2(twoDark)}}`
   );
 }

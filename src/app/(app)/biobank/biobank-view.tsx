@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
 import { Amount } from "@/components/amount";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
@@ -187,8 +188,12 @@ export function BiobankView({
         </h2>
         {open.length === 0 ? (
           <Card>
-            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              {mineOnly ? t("biobank.noneMine") : t("biobank.none")}
+            <CardContent className="p-0">
+              <EmptyState
+                art="clipboard"
+                title={mineOnly ? t("biobank.noneMine") : t("biobank.none")}
+                hint={t("biobank.noneHint")}
+              />
             </CardContent>
           </Card>
         ) : (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { requireOrg } from "@/lib/tenant";
 import { can } from "@/lib/permissions";
 import { listInventory } from "@/lib/services/inventory";
@@ -110,8 +111,8 @@ export default async function InventoryPage() {
             ))}
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                  {t("inventory.empty")}
+                <TableCell colSpan={8} className="p-0">
+                  <EmptyState art="flask" title={t("inventory.empty")} />
                 </TableCell>
               </TableRow>
             )}

@@ -27,6 +27,37 @@ const en = {
   footnote:
     "Numbers come from the same events the audit log records — nothing is sampled or estimated. Export any registry to Excel for deeper analysis.",
   noData: "No data yet.",
+  welcome: "Welcome back, {name}",
+  welcomeSub: "Here’s the lab today — what’s waiting on you, and how the stock and freezers look.",
+  askBiobank: "Ask the biobank",
+  records: "Records",
+  waiting: {
+    title: "Waiting on you",
+    toApprove: "requests to approve",
+    readyForMe: "of yours ready to collect",
+    toPrepare: "approved requests to prepare",
+    out: "items out of stock",
+    expired: "items expired",
+    low: "items running low",
+    expiring: "items expiring soon",
+    clear: "All clear",
+    clearHint: "Nothing is waiting on you, and no stock needs attention.",
+  },
+  health: {
+    title: "Stock health",
+    healthy: "healthy",
+    out: "Out",
+    expired: "Expired",
+    low: "Low",
+    expiring: "Expiring",
+    ok: "Fine",
+    untracked: "Not counted",
+  },
+  freezers: {
+    title: "Freezers",
+    all: "All storage",
+    summary: "{boxes} boxes · {used} of {wells} wells used",
+  },
 };
 
 const fa: typeof en = {
@@ -57,7 +88,38 @@ const fa: typeof en = {
   events: { one: "{count} رویداد", other: "{count} رویداد" },
   footnote:
     "اعداد از همان رویدادهایی می‌آیند که گزارش تغییرات ثبت می‌کند — هیچ نمونه‌گیری یا تخمینی در کار نیست. برای تحلیل بیشتر، از هر ثبت خروجی اکسل بگیرید.",
-  noData: "هنوز داده‌ای نیست.",
+  noData: "هنوز داده‌ای وجود ندارد.",
+  welcome: "خوش آمدید، {name}",
+  welcomeSub: "امروز آزمایشگاه — آنچه منتظر شماست، و وضعیت موجودی و فریزرها.",
+  askBiobank: "درخواست از بیوبانک",
+  records: "رکوردها",
+  waiting: {
+    title: "منتظر شما",
+    toApprove: "درخواست برای تأیید",
+    readyForMe: "درخواست شما آمادهٔ تحویل",
+    toPrepare: "درخواست تأییدشده برای آماده‌سازی",
+    out: "مورد تمام‌شده",
+    expired: "مورد منقضی‌شده",
+    low: "مورد رو به اتمام",
+    expiring: "مورد نزدیک به انقضا",
+    clear: "همه‌چیز مرتب است",
+    clearHint: "چیزی منتظر شما نیست و هیچ موجودی‌ای نیاز به رسیدگی ندارد.",
+  },
+  health: {
+    title: "سلامت موجودی",
+    healthy: "سالم",
+    out: "تمام‌شده",
+    expired: "منقضی",
+    low: "کم",
+    expiring: "نزدیک انقضا",
+    ok: "عادی",
+    untracked: "شمارش‌نشده",
+  },
+  freezers: {
+    title: "فریزرها",
+    all: "همهٔ محل‌ها",
+    summary: "{boxes} جعبه · {used} از {wells} خانه پر",
+  },
 };
 
 const messages = { en, fa };

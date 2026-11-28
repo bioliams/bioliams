@@ -1,6 +1,7 @@
 import { requireOrg } from "@/lib/tenant";
 import { getLocationTree, getLocationContents, getLocation } from "@/lib/services/locations";
 import { LocationsView } from "./locations-view";
+import type { LocationNode } from "@/lib/services/locations";
 import { notFoundOn404 } from "@/lib/not-found";
 
 export default async function LocationsPage({
@@ -24,15 +25,19 @@ export default async function LocationsPage({
       kind: location.kind,
       gridRows: location.gridRows,
       gridCols: location.gridCols,
-      contents: contents.map((c) => ({
-        id: c.id,
-        displayId: c.displayId,
-        name: c.name,
-        positionRow: c.positionRow,
-        positionCol: c.positionCol,
-      })),
+      contents,
+      children: findNode(tree, location.id)?.children ?? [],
     };
   }
 
   return <LocationsView tree={tree} selected={selected} />;
+}
+
+function findNode(nodes: LocationNode[], id: string): LocationNode | null {
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    const inner = findNode(n.children, id);
+    if (inner) return inner;
+  }
+  return null;
 }

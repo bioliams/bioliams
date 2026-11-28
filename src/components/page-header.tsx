@@ -22,12 +22,13 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-md border bg-card shadow-sm", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+    <div className={cn("relative overflow-hidden rounded-lg border bg-card shadow-sm", className)}>
+      <div className="brand-rule absolute inset-x-0 top-0 h-[3px] opacity-80" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-5">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-xl font-semibold">{title}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">{title}</h1>
           {description && (
-            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>
           )}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

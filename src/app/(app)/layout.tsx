@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { getT } from "@/i18n/server";
 import { after } from "next/server";
 import { NotificationBell } from "@/components/notification-bell";
+import { DeployedFor } from "@/components/deployed-for";
+import { deploymentFor } from "@/lib/deployment";
 import {
   countUnread,
   describeNotification,
@@ -42,6 +44,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     countUnread(ctx.orgId, ctx.userId, ctx.projectIds),
     listNotifications(ctx.orgId, ctx.userId, ctx.projectIds, { open: true, limit: 8 }),
   ]);
+
+  const deployment = deploymentFor(t.locale);
 
   const navSections: NavSection[] = [
     {
@@ -138,6 +142,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/settings/audit">{t("nav.auditLog")}</NavLink>
           </div>
         </nav>
+        {deployment && <DeployedFor deployment={deployment} variant="sidebar" />}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

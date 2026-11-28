@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useT } from "@/i18n/client";
 import { authError } from "@/i18n/labels";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { DeployedFor, type DeploymentInfo } from "@/components/deployed-for";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +18,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL;
 const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
-export function SignInForm({ managed }: { managed: boolean }) {
+export function SignInForm({
+  managed,
+  deployment,
+}: {
+  managed: boolean;
+  deployment: DeploymentInfo | null;
+}) {
   const router = useRouter();
   const t = useT();
   const [email, setEmail] = useState("");
@@ -70,6 +77,7 @@ export function SignInForm({ managed }: { managed: boolean }) {
         <img src="/icon-192.png" alt="" className="size-10 rounded-lg" />
         <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
       </div>
+      {deployment && <DeployedFor deployment={deployment} variant="sign-in" />}
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>{t("auth.signIn")}</CardTitle>

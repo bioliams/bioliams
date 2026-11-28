@@ -12,10 +12,13 @@
  * pages. Changes still need the server, except stock use, which the app
  * queues on the device and sends when the connection is back.
  */
-const VERSION = "biolims-v2";
+const VERSION = "biolims-v3";
 // Saved pages outlive app updates: they're data, not code.
 const PAGES = "biolims-pages-v1";
-const MAX_PAGES = 150;
+// Code and images: uniquely named per build, so kept across updates — a page
+// saved before an update still needs the code it was built with.
+const ASSETS = "biolims-assets-v1";
+const MAX_PAGES = 600;
 const SHELL = ["/offline", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 const NEVER_SAVE = ["/sign-in", "/sign-up", "/accept-invite", "/onboarding", "/api/", "/offline"];
 
@@ -33,7 +36,9 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== VERSION && k !== PAGES).map((k) => caches.delete(k)))
+        Promise.all(
+          keys.filter((k) => ![VERSION, PAGES, ASSETS].includes(k)).map((k) => caches.delete(k))
+        )
       )
       .then(() => self.clients.claim())
   );
@@ -45,9 +50,12 @@ async function savePage(request, response) {
   if (NEVER_SAVE.some((p) => url.pathname.startsWith(p))) return;
   if (!response.ok || response.redirected) return;
   if (!(response.headers.get("content-type") || "").includes("text/html")) return;
+  const html = await response.text();
   const headers = new Headers(response.headers);
   headers.set("x-biolims-saved-at", new Date().toISOString());
-  const copy = new Response(await response.blob(), { status: response.status, headers });
+  const copy = new Response(html, { status: response.status, headers });
+  // The page is only usable offline with the code it runs on: keep that too.
+  await saveAssetsOf(html);
   const cache = await caches.open(PAGES);
   // Keyed without the query's cache-busters, so the same page is one entry.
   await cache.put(url.origin + url.pathname + url.search, copy);
@@ -61,10 +69,73 @@ async function savePage(request, response) {
 const servedSaved = new Map();
 
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "save-pages" && Array.isArray(event.data.urls)) {
+    event.waitUntil(savePages(event.data.urls));
+    return;
+  }
   if (event.data?.type !== "saved-at?") return;
   const url = new URL(event.data.url);
   event.ports[0]?.postMessage(servedSaved.get(url.pathname + url.search) ?? null);
 });
+
+/** Cache the app's code and styles a saved page refers to, if not already kept. */
+async function saveAssetsOf(html) {
+  const paths = new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || []);
+  if (paths.size === 0) return;
+  const cache = await caches.open(ASSETS);
+  await Promise.all(
+    [...paths].map(async (path) => {
+      if (await cache.match(path)) return;
+      try {
+        const res = await fetch(path);
+        if (res.ok) await cache.put(path, res);
+      } catch {
+        // Offline mid-way; the next save will catch up.
+      }
+    })
+  );
+}
+
+/**
+ * Save a list of pages ahead of need (sent by the app while online), two at a
+ * time so the server barely notices. Pages that fail are simply skipped.
+ */
+let saving = false;
+async function savePages(urls) {
+  if (saving) return;
+  saving = true;
+  try {
+    const queue = [...urls];
+    const worker = async () => {
+      while (queue.length) {
+        const path = queue.shift();
+        try {
+          const request = new Request(path, { credentials: "same-origin" });
+          const response = await fetch(request);
+          if (response.redirected) continue; // signed out, most likely
+          await savePage(request, response);
+        } catch {
+          return; // connection gone; stop quietly
+        }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  } finally {
+    saving = false;
+  }
+}
+
+/** A scanned label (/s/<id>) offline: find that record among the saved pages. */
+async function savedRecordFor(code) {
+  const wanted = decodeURIComponent(code).trim().toUpperCase();
+  const cache = await caches.open(PAGES);
+  for (const key of await cache.keys()) {
+    const path = new URL(key.url).pathname;
+    const m = path.match(/^\/t\/[^/]+\/([^/]+)$/);
+    if (m && decodeURIComponent(m[1]).toUpperCase() === wanted) return path;
+  }
+  return null;
+}
 
 async function savedPage(request) {
   const url = new URL(request.url);
@@ -92,7 +163,12 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(async () => {
           const saved = await savedPage(request);
-          if (!saved) return caches.match("/offline");
+          if (!saved) {
+            const scanned = url.pathname.match(/^\/s\/([^/]+)$/);
+            const record = scanned && (await savedRecordFor(scanned[1]));
+            if (record) return Response.redirect(record, 302);
+            return caches.match("/offline");
+          }
           servedSaved.set(url.pathname + url.search, saved.headers.get("x-biolims-saved-at"));
           return saved;
         })
@@ -115,7 +191,7 @@ self.addEventListener("fetch", (event) => {
           fetch(request).then((response) => {
             if (response.ok) {
               const copy = response.clone();
-              caches.open(VERSION).then((cache) => cache.put(request, copy));
+              caches.open(ASSETS).then((cache) => cache.put(request, copy));
             }
             return response;
           })

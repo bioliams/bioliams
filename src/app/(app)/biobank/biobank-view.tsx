@@ -32,7 +32,7 @@ import {
   type Hat,
 } from "@/lib/biobank-flow";
 import { cn } from "@/lib/utils";
-import { createBiobankRequestAction, setBiobankStatusAction } from "./actions";
+import { useOfflineAction } from "@/lib/offline-actions";
 import { useT } from "@/i18n/client";
 import { intlTag, type Locale } from "@/i18n/config";
 
@@ -438,6 +438,7 @@ function MoveDialog({
 }) {
   const router = useRouter();
   const t = useT();
+  const runAction = useOfflineAction();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -480,7 +481,9 @@ function MoveDialog({
     e.preventDefault();
     if (!move) return;
     startTransition(async () => {
-      const result = await setBiobankStatusAction(
+      const result = await runAction(
+        "biobankStatus",
+        [
         move.row.id,
         move.to,
         askNote ? note : null,
@@ -489,10 +492,18 @@ function MoveDialog({
               ...takeable.map((i) => ({ itemId: i.id, amount: amounts[i.id] ?? "" })),
               ...extra.map((x) => ({ entityId: x.entityId, amount: x.amount })),
             ]
-          : undefined
+          : undefined,
+        ],
+        t("offline.labels.biobank", { what: `${move.row.title} → ${t(`biobank.statuses.${move.to}`)}` })
       );
       if (result.error) {
         setError(result.fieldErrors?.response ?? result.fieldErrors?.take ?? result.error);
+        return;
+      }
+      if (result.queued) {
+        setNote("");
+        setError(null);
+        onClose();
         return;
       }
       const took = choosing
@@ -756,6 +767,7 @@ function NewRequestDialog({
 }) {
   const router = useRouter();
   const t = useT();
+  const runAction = useOfflineAction();
   const [title, setTitle] = useState("");
   const [requesterName, setRequesterName] = useState(userName);
   const [details, setDetails] = useState("");
@@ -824,16 +836,27 @@ function NewRequestDialog({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
-      const result = await createBiobankRequestAction({
-        title,
-        requesterName,
-        details,
-        neededBy: neededBy || null,
-        items: picked.map((p) => ({ displayId: p.displayId, quantity: p.stock ? p.amount : null })),
-      });
+      const result = await runAction(
+        "biobankRequest",
+        [
+          {
+            title,
+            requesterName,
+            details,
+            neededBy: neededBy || null,
+            items: picked.map((p) => ({ displayId: p.displayId, quantity: p.stock ? p.amount : null })),
+          },
+        ],
+        t("offline.labels.request", { what: title })
+      );
       if (result.error) {
         setErrors(result.fieldErrors ?? {});
         toast.error(result.error);
+        return;
+      }
+      if (result.queued) {
+        reset();
+        onOpenChange(false);
         return;
       }
       toast.success(t("biobank.sent"));

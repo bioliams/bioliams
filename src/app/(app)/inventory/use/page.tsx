@@ -11,7 +11,6 @@ export default async function UseStockPage() {
 
   return (
     <UseStockView
-      userId={ctx.userId}
       items={rows.map(({ item, entity, typeName, typeSlug, locationName }) => ({
         entityId: entity.id,
         displayId: entity.displayId,

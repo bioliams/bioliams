@@ -17,15 +17,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  custodyAction,
-  discardStockAction,
-  returnStockAction,
-  transferAction,
-} from "./stock-actions";
+import { useOfflineAction } from "@/lib/offline-actions";
 import { setEntityProjectAction } from "@/app/(app)/settings/projects/actions";
 
-import { consumeInventoryAction, updateInventoryAction } from "@/app/(app)/inventory/actions";
+import { updateInventoryAction } from "@/app/(app)/inventory/actions";
 import { useT } from "@/i18n/client";
 import { kindLabel } from "@/i18n/labels";
 
@@ -76,6 +71,7 @@ export function StockPanel({
   projectId: string | null;
 }) {
   const router = useRouter();
+  const runAction = useOfflineAction();
   const t = useT();
   const [mode, setMode] = useState<Mode>(null);
   const [amount, setAmount] = useState("1");
@@ -109,9 +105,14 @@ export function StockPanel({
 
   function run(fn: () => Promise<{ error?: string }>, success: string) {
     startTransition(async () => {
-      const result = await fn();
+      const result: { error?: string; queued?: boolean } = await fn();
       if (result.error) {
         toast.error(result.error);
+        return;
+      }
+      // Queued offline: the hook already said so, and the page can't refresh.
+      if (result.queued) {
+        close();
         return;
       }
       toast.success(success);
@@ -120,27 +121,37 @@ export function StockPanel({
     });
   }
 
+  /** "RGT-000002 — Used 1 vials": how it reads in the waiting-to-send list. */
+  const label = (what: string) => `${displayId} — ${what}`;
+
   function submit() {
     if (mode === "use") {
       run(
-        () => consumeInventoryAction([{ entityId, amount }]),
+        () => runAction("consume", [[{ entityId, amount }]], label(t("record.movements.used", { amount, unit: stock?.unit ?? "" }))),
         t("record.movements.used", { amount, unit: stock?.unit ?? "" })
       );
     } else if (mode === "discard") {
       run(
-        () => discardStockAction(entityId, slug, displayId, amount, note),
+        () =>
+          runAction("discard", [entityId, slug, displayId, amount, note], label(t("record.movements.discarded", { amount, unit: stock?.unit ?? "" }))),
         t("record.movements.discarded", { amount, unit: stock?.unit ?? "" })
       );
     } else if (mode === "return") {
       run(
-        () => returnStockAction(entityId, slug, displayId, amount, note),
+        () =>
+          runAction("return", [entityId, slug, displayId, amount, note], label(t("record.movements.returned", { amount, unit: stock?.unit ?? "" }))),
         t("record.movements.returned", { amount, unit: stock?.unit ?? "" })
       );
     } else if (mode === "settings") {
       run(() => updateInventoryAction(entityId, settings), t("record.movements.settingsSaved"));
     } else if (mode === "checkout" || mode === "checkin") {
       run(
-        () => custodyAction(entityId, slug, displayId, mode, amount.trim() || null, note),
+        () =>
+          runAction(
+            "custody",
+            [entityId, slug, displayId, mode, amount.trim() || null, note],
+            label(mode === "checkin" ? t("record.movements.checkIn") : t("record.movements.checkOut"))
+          ),
         mode === "checkin"
           ? amount.trim()
             ? t("record.movements.checkedInAmount", { amount, unit: stock?.unit ?? "" })
@@ -149,7 +160,12 @@ export function StockPanel({
       );
     } else if (mode === "transfer") {
       run(
-        () => transferAction(entityId, slug, displayId, destination || null, note),
+        () =>
+          runAction(
+            "transfer",
+            [entityId, slug, displayId, destination || null, note],
+            label(t("record.movements.moveTitle"))
+          ),
         t("record.movements.moved")
       );
     }
@@ -233,7 +249,12 @@ export function StockPanel({
                     return;
                   }
                   run(
-                    () => custodyAction(entityId, slug, displayId, held ? "checkin" : "checkout"),
+                    () =>
+                      runAction(
+                        "custody",
+                        [entityId, slug, displayId, held ? "checkin" : "checkout"],
+                        label(held ? t("record.movements.checkIn") : t("record.movements.checkOut"))
+                      ),
                     held ? t("record.movements.checkedIn") : t("record.movements.checkedOutToYou")
                   );
                 }}

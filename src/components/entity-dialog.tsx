@@ -26,7 +26,7 @@ import {
 import { EntityFieldInput } from "@/components/entity-field-input";
 import { PositionPicker, type Position } from "@/components/position-picker";
 import { AliquotRows, type AliquotDraft } from "@/components/aliquot-rows";
-import { createEntityAction, updateEntityAction } from "@/app/(app)/t/[slug]/actions";
+import { useOfflineAction } from "@/lib/offline-actions";
 import { useT } from "@/i18n/client";
 import { kindLabel, statusLabel } from "@/i18n/labels";
 
@@ -58,6 +58,7 @@ interface EntityDialogProps {
 export function EntityDialog({ open, onOpenChange, type, locations, entity }: EntityDialogProps) {
   const router = useRouter();
   const t = useT();
+  const runAction = useOfflineAction();
   const editing = Boolean(entity);
   const [name, setName] = useState(entity?.name ?? "");
   const [status, setStatus] = useState(entity?.status ?? "active");
@@ -98,13 +99,13 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
       positionCol: placed?.col ?? null,
     };
     const result = editing
-      ? await updateEntityAction(entity!.id, type.slug, {
+      ? await runAction<string>("updateEntity", [entity!.id, type.slug, {
           name,
           status,
           data,
           ...where,
-        })
-      : await createEntityAction(
+        }], t("offline.labels.edit", { what: `${type.name}: ${name}` }))
+      : await runAction<string>("createEntity", [
           {
             typeSlug: type.slug,
             name,
@@ -124,13 +125,24 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
               positionCol: placed?.col ?? null,
               quantity: type.isInventory ? a.quantity : null,
             };
-          })
-        );
+          }),
+        ], t("offline.labels.register", { what: `${type.name}: ${name}` }));
 
     setPending(false);
     if (result.error) {
       setErrors(result.fieldErrors ?? {});
       toast.error(result.error);
+      return;
+    }
+    if (result.queued) {
+      // Saved on the device; it gets its ID when it reaches the server.
+      onOpenChange(false);
+      if (!editing) {
+        setName("");
+        setData({});
+        setPosition(null);
+        setAliquots([]);
+      }
       return;
     }
     toast.success(

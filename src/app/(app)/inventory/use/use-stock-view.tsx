@@ -10,8 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { consumeInventoryAction } from "../actions";
-import { enqueueUse, isNetworkError } from "@/lib/offline-queue";
+import { useOfflineAction } from "@/lib/offline-actions";
 import { PageHeader } from "@/components/page-header";
 import { useT } from "@/i18n/client";
 import { formatRelative } from "@/i18n/format";
@@ -49,21 +48,14 @@ function tidy(value: string) {
   return Number.isFinite(n) ? String(n) : value;
 }
 
-export function UseStockView({
-  items,
-  usage,
-  userId,
-}: {
-  items: UsableItem[];
-  usage: UsageEntry[];
-  userId: string;
-}) {
+export function UseStockView({ items, usage }: { items: UsableItem[]; usage: UsageEntry[] }) {
   const t = useT();
   const [query, setQuery] = useState("");
   // entityId → amount to take. One protocol usually draws on several reagents,
   // so selection is a basket rather than a single highlighted card.
   const [basket, setBasket] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
+  const runAction = useOfflineAction();
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -95,26 +87,22 @@ export function UseStockView({
   function record() {
     const entries = selectedIds.map((entityId) => ({ entityId, amount: basket[entityId] }));
     if (entries.length === 0) return;
-    // No connection: keep it on this device and send it when we're back.
-    const queue = () => {
-      enqueueUse(
-        userId,
-        entries.map((e) => {
-          const item = items.find((i) => i.entityId === e.entityId);
-          return { ...e, name: item?.name ?? "", unit: item?.unit ?? "" };
-        })
-      );
-      toast.success(t("offline.queued", { count: entries.length }), { description: t("offline.queuedHelp") });
-      setBasket({});
-    };
-    if (!navigator.onLine) return queue();
+    const label = entries
+      .map((e) => {
+        const item = items.find((i) => i.entityId === e.entityId);
+        return `${item?.name ?? ""} ${e.amount} ${item?.unit ?? ""}`.trim();
+      })
+      .join(", ");
     startTransition(async () => {
-      let result;
-      try {
-        result = await consumeInventoryAction(entries);
-      } catch (err) {
-        if (isNetworkError(err)) return queue();
-        throw err;
+      // With no connection this is kept on the device and sent later.
+      const result = await runAction<{ entityId: string; name: string; quantity: string; unit: string }[]>(
+        "consume",
+        [entries],
+        t("offline.labels.use", { what: label })
+      );
+      if (result.queued) {
+        setBasket({});
+        return;
       }
       if (result.error) {
         toast.error(result.error);

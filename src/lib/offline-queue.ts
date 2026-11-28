@@ -1,26 +1,46 @@
 /**
- * Stock use recorded with no connection, kept on this device until it can be
- * sent. At a -80 freezer out of Wi-Fi range, "I took 2 vials" must not be
- * lost, and must not wait for someone to remember it later.
+ * Changes made with no connection, kept on this device until they can be
+ * sent — in the order they were made, so "register the tube, then use some of
+ * it" arrives in that order.
  *
- * Each batch carries the user who recorded it, and is only ever sent while
- * that same person is signed in — so a shared bench laptop can't file one
- * person's usage under another's name.
+ * Each entry carries the user who made it, and is only ever sent while that
+ * same person is signed in, so a shared bench laptop can't file one person's
+ * work under another's name. What each kind of entry does is in
+ * offline-actions.ts; this file only stores them.
  */
 
-export interface QueuedUse {
+export type OfflineKind =
+  | "consume"
+  | "discard"
+  | "return"
+  | "transfer"
+  | "custody"
+  | "createEntity"
+  | "updateEntity"
+  | "saveResults"
+  | "biobankRequest"
+  | "biobankStatus";
+
+export interface QueuedAction {
   id: string;
   userId: string;
-  /** When it was recorded on the device. */
+  /** When it was done on the device. */
   at: string;
-  entries: { entityId: string; amount: string; name: string; unit: string }[];
+  kind: OfflineKind;
+  /** The server action's arguments, exactly as they'd have been sent. */
+  args: unknown[];
+  /** What it was, in words, for the "waiting to send" list. */
+  label: string;
 }
 
-const KEY = "biolims-offline-use";
+const KEY = "biolims-offline-queue";
+/** Where the first version (stock use only) kept its queue. */
+const LEGACY_KEY = "biolims-offline-use";
 const EVENT = "biolims-offline-queue";
 
-function read(): QueuedUse[] {
+function read(): QueuedAction[] {
   if (typeof localStorage === "undefined") return [];
+  migrateLegacy();
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(raw) ? raw : [];
@@ -29,17 +49,44 @@ function read(): QueuedUse[] {
   }
 }
 
-function write(list: QueuedUse[]) {
+function write(list: QueuedAction[]) {
   localStorage.setItem(KEY, JSON.stringify(list));
   window.dispatchEvent(new Event(EVENT));
+}
+
+/** Stock use queued by the first version becomes ordinary "consume" entries. */
+function migrateLegacy() {
+  const old = localStorage.getItem(LEGACY_KEY);
+  if (!old) return;
+  try {
+    const batches = JSON.parse(old) as {
+      id: string;
+      userId: string;
+      at: string;
+      entries: { entityId: string; amount: string; name: string; unit: string }[];
+    }[];
+    const current = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const converted: QueuedAction[] = batches.map((b) => ({
+      id: b.id,
+      userId: b.userId,
+      at: b.at,
+      kind: "consume",
+      args: [b.entries.map(({ entityId, amount }) => ({ entityId, amount }))],
+      label: b.entries.map((e) => `${e.name} ${e.amount} ${e.unit}`).join(", "),
+    }));
+    localStorage.setItem(KEY, JSON.stringify([...converted, ...(Array.isArray(current) ? current : [])]));
+  } catch {
+    // Unreadable: nothing we can recover.
+  }
+  localStorage.removeItem(LEGACY_KEY);
 }
 
 export function queuedFor(userId: string) {
   return read().filter((q) => q.userId === userId);
 }
 
-export function enqueueUse(userId: string, entries: QueuedUse["entries"]) {
-  const item: QueuedUse = { id: crypto.randomUUID(), userId, at: new Date().toISOString(), entries };
+export function enqueue(userId: string, kind: OfflineKind, args: unknown[], label: string) {
+  const item: QueuedAction = { id: crypto.randomUUID(), userId, at: new Date().toISOString(), kind, args, label };
   write([...read(), item]);
   return item;
 }
@@ -59,24 +106,26 @@ export function onQueueChange(cb: () => void) {
   };
 }
 
+/** The raw stored queue, as a stable snapshot for useSyncExternalStore. */
+export function queueSnapshot() {
+  if (typeof localStorage === "undefined") return "[]";
+  migrateLegacy();
+  return localStorage.getItem(KEY) ?? "[]";
+}
+
+export function parseQueue(raw: string, userId: string): QueuedAction[] {
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter((q: QueuedAction) => q.userId === userId) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** A failed server call that means "no connection", not "the server said no". */
 export function isNetworkError(err: unknown) {
   return (
     (typeof navigator !== "undefined" && !navigator.onLine) ||
     (err instanceof TypeError && /fetch|network|load failed/i.test(err.message))
   );
-}
-
-/** The raw stored queue, as a stable snapshot for useSyncExternalStore. */
-export function queueSnapshot() {
-  return typeof localStorage === "undefined" ? "[]" : (localStorage.getItem(KEY) ?? "[]");
-}
-
-export function parseQueue(raw: string, userId: string): QueuedUse[] {
-  try {
-    const list = JSON.parse(raw);
-    return Array.isArray(list) ? list.filter((q: QueuedUse) => q.userId === userId) : [];
-  } catch {
-    return [];
-  }
 }

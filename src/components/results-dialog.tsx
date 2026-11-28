@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { saveResultsAction } from "@/app/(app)/results/actions";
+import { useOfflineAction } from "@/lib/offline-actions";
 import { flagResult } from "@/lib/result-flag";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
@@ -75,6 +75,7 @@ export function ResultsDialog({
 }) {
   const router = useRouter();
   const t = useT();
+  const runAction = useOfflineAction();
   const [draft, setDraft] = useState<Record<string, string>>(values);
   const [measuredAt, setMeasuredAt] = useState("");
   const [filter, setFilter] = useState("");
@@ -96,9 +97,17 @@ export function ResultsDialog({
       .filter((a) => (draft[a.id] ?? "") !== (values[a.id] ?? "") || (measuredAt && draft[a.id]))
       .map((a) => ({ analyteId: a.id, value: draft[a.id] ?? "", measuredAt: measuredAt || null }));
     startTransition(async () => {
-      const result = await saveResultsAction(entity.id, entries, revalidate);
+      const result = await runAction<number>(
+        "saveResults",
+        [entity.id, entries, revalidate],
+        t("offline.labels.results", { what: `${entity.displayId} ${entity.name}` })
+      );
       if (result.error) {
         toast.error(result.error);
+        return;
+      }
+      if (result.queued) {
+        onOpenChange(false);
         return;
       }
       toast.success(t("results.saved", { count: result.value ?? 0 }));

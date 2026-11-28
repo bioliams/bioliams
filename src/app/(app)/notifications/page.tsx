@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { requireOrg } from "@/lib/tenant";
-import { describeNotification, listNotifications } from "@/lib/services/notifications";
+import {
+  describeNotification,
+  isRequestNotice,
+  listNotifications,
+  notificationHref,
+} from "@/lib/services/notifications";
 import { EXPIRY_WARNING_DAYS } from "@/lib/stock-alerts";
 import { getT } from "@/i18n/server";
 import { formatDateTime } from "@/i18n/format";
@@ -76,7 +81,13 @@ export default async function NotificationsPage({
             <span
               className={cn(
                 "mt-1.5 size-2 shrink-0 rounded-full",
-                resolved ? "bg-muted-foreground/40" : SEVERE.has(n.kind) ? "bg-red-500" : "bg-amber-500"
+                resolved
+                  ? "bg-muted-foreground/40"
+                  : SEVERE.has(n.kind)
+                    ? "bg-red-500"
+                    : isRequestNotice(n.kind)
+                      ? "bg-sky-500"
+                      : "bg-amber-500"
               )}
             />
             <div className="min-w-0 flex-1 space-y-1">
@@ -90,14 +101,18 @@ export default async function NotificationsPage({
                 <OpenAlarmLink
                   id={n.id}
                   read={n.read}
-                  href={`/t/${n.typeSlug}/${n.displayId}`}
+                  href={notificationHref(n)}
                   className={cn("text-sm hover:underline", !n.read && !resolved && "font-medium")}
                 >
                   {describeNotification(n, t)}
                 </OpenAlarmLink>
               </div>
               <p className="text-xs text-muted-foreground">
-                <span className="font-mono">{n.displayId}</span> ·{" "}
+                {n.displayId && (
+                  <>
+                    <span className="font-mono">{n.displayId}</span> ·{" "}
+                  </>
+                )}
                 {t("alerts.page.raised", { when: formatDateTime(n.createdAt, t.locale) })}
                 {n.resolvedAt && (
                   <> · {t("alerts.page.resolvedAt", { when: formatDateTime(n.resolvedAt, t.locale) })}</>

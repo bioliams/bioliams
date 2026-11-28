@@ -19,6 +19,8 @@ import { PageHeader } from "@/components/page-header";
 import { RoleSelect } from "./role-select";
 import { can, ROLES, type Role } from "@/lib/permissions";
 import { getT } from "@/i18n/server";
+import { managedAccounts } from "@/lib/auth";
+import { CreateUserForm, MemberActions } from "./user-admin";
 
 export default async function MembersPage() {
   const ctx = await requireOrg();
@@ -36,6 +38,8 @@ export default async function MembersPage() {
   ]);
 
   const canManage = can(ctx.role, "members:manage");
+  // On a managed install the admin creates accounts; nobody is emailed.
+  const managed = managedAccounts();
 
   return (
     <div className="space-y-6">
@@ -50,15 +54,16 @@ export default async function MembersPage() {
         ))}
       </dl>
 
-      {canManage && <InviteForm />}
+      {canManage && (managed ? <CreateUserForm /> : <InviteForm />)}
 
       <div className="overflow-x-auto rounded-md border bg-card shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{t("common.name")}</TableHead>
-              <TableHead>{t("settings.members.email")}</TableHead>
+              <TableHead>{managed ? t("auth.username") : t("settings.members.email")}</TableHead>
               <TableHead>{t("settings.members.role")}</TableHead>
+              {canManage && managed && <TableHead />}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -75,7 +80,9 @@ export default async function MembersPage() {
                     {u.name}
                   </span>
                 </TableCell>
-                <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                <TableCell className="text-muted-foreground" dir="ltr">
+                  {u.username ?? u.email}
+                </TableCell>
                 <TableCell>
                   {canManage ? (
                     <RoleSelect memberId={m.id} role={m.role} disabled={m.userId === ctx.userId} />
@@ -83,13 +90,18 @@ export default async function MembersPage() {
                     <Badge variant="secondary">{roleName(m.role)}</Badge>
                   )}
                 </TableCell>
+                {canManage && managed && (
+                  <TableCell>
+                    {m.userId !== ctx.userId && <MemberActions memberId={m.id} name={u.name} />}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
 
-      {invites.filter((i) => i.status === "pending").length > 0 && (
+      {!managed && invites.filter((i) => i.status === "pending").length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium">{t("settings.members.pending")}</h2>
           {!process.env.RESEND_API_KEY && (

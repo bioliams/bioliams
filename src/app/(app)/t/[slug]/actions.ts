@@ -5,9 +5,11 @@ import { requireOrg } from "@/lib/tenant";
 import { requireCan, can } from "@/lib/permissions";
 import {
   createEntity,
+  createEntityWithAliquots,
   updateEntity,
   deleteEntity,
   ServiceError,
+  type AliquotInput,
   type CreateEntityInput,
   type UpdateEntityInput,
 } from "@/lib/services/entities";
@@ -17,14 +19,19 @@ import { translateServerMessage } from "@/i18n/server-errors";
 
 /** `value` carries the record's display ID on success. */
 export async function createEntityAction(
-  input: CreateEntityInput
+  input: CreateEntityInput,
+  /** Aliquots registered with it, each in its own place. */
+  aliquots: AliquotInput[] = []
 ): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
   try {
     requireCan(ctx.role, "records:write");
-    const row = await createEntity(ctx.orgId, ctx.userId, input);
+    const row = aliquots.length
+      ? (await createEntityWithAliquots(ctx.orgId, ctx.userId, input, aliquots)).parent
+      : await createEntity(ctx.orgId, ctx.userId, input);
     revalidatePath(`/t/${input.typeSlug}`);
     revalidatePath("/");
+    if (aliquots.length) revalidatePath("/locations");
     return { ok: true, value: row.displayId };
   } catch (err) {
     return actionError(err);

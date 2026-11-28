@@ -111,3 +111,25 @@ Vercel sends `CRON_SECRET` automatically. Self-hosted, call it from crontab:
 New alarms are emailed to owners, admins and storage managers.
 
 Rotating `BETTER_AUTH_SECRET` invalidates every active session.
+
+## Admin-managed accounts (no email)
+
+For an install where nobody signs up and no email is sent, set
+`ACCOUNTS_MODE=managed`. Public sign-up is then switched off, and the
+sign-in page asks for a username.
+
+1. Create the master admin (an owner of the lab). The lab is created if it doesn't exist:
+
+   ```sh
+   npm run admin:create -- admin "Lab Administrator" "Behgene Lab" 'a-strong-password'
+   ```
+
+   Leave the password off to have one generated. Running it again with the same
+   username resets that account's password, which is how you recover a lost admin login.
+
+2. The admin signs in and adds people under **Settings → Members**: full name,
+   username, role and an optional password (blank generates one). The username
+   and password are shown once to hand over. Passwords are stored hashed, so a
+   forgotten one is reset rather than looked up. **Reset password** signs the
+   person out everywhere.
+3. Anyone can change their own password from the user menu → **Change password**.

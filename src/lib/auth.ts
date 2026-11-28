@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { organization } from "better-auth/plugins";
+import { organization, username } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
@@ -11,6 +11,15 @@ export function baseUrl() {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return "http://localhost:3000";
+}
+
+/**
+ * "managed": no public sign-up and no email — an admin creates every account
+ * by hand with a username and password (Settings → Members). Anything else
+ * keeps self sign-up and email invitations.
+ */
+export function managedAccounts() {
+  return process.env.ACCOUNTS_MODE === "managed";
 }
 
 export const auth = betterAuth({
@@ -33,8 +42,11 @@ export const auth = betterAuth({
   ],
   emailAndPassword: {
     enabled: true,
+    disableSignUp: managedAccounts(),
   },
   plugins: [
+    // Lets people sign in with a username instead of an email address.
+    username(),
     organization({
       organizationLimit: 20,
       // Sends only when an email provider is configured; otherwise the invite

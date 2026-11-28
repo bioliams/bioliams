@@ -14,6 +14,7 @@ import nav from "./ns/nav";
 import purchasing from "./ns/purchasing";
 import record from "./ns/record";
 import registry from "./ns/registry";
+import results from "./ns/results";
 import roles from "./ns/roles";
 import settings from "./ns/settings";
 import storage from "./ns/storage";
@@ -33,6 +34,7 @@ export const fa: Messages = {
   purchasing: purchasing.fa,
   record: record.fa,
   registry: registry.fa,
+  results: results.fa,
   roles: roles.fa,
   settings: settings.fa,
   storage: storage.fa,

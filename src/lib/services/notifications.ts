@@ -1,7 +1,8 @@
 import "server-only";
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  biobankRequests,
   entities,
   entityTypes,
   inventoryItems,
@@ -11,6 +12,8 @@ import {
   organization,
   projectMembers,
   user,
+  STOCK_ALERT_KINDS,
+  type RequestNoticeKind,
 } from "@/db/schema";
 import { evaluateStock } from "@/lib/stock-alerts";
 import { en } from "@/i18n/messages/en";
@@ -19,6 +22,8 @@ import { baseUrl } from "@/lib/auth";
 import type { T } from "@/i18n/translate";
 import { projectScope } from "./projects";
 import { hasMovements } from "./inventory";
+import { can, type Capability } from "@/lib/permissions";
+import type { Tx } from "@/db";
 
 /** Roles that hear about alarms by email; everyone sees them in the app. */
 const EMAILED_ROLES = ["owner", "admin", "storage"];
@@ -55,16 +60,24 @@ export async function syncStockAlerts(orgId: string, now: Date = new Date()): Pr
     db
       .select({ id: notifications.id, entityId: notifications.entityId, kind: notifications.kind })
       .from(notifications)
-      .where(and(eq(notifications.organizationId, orgId), isNull(notifications.resolvedAt))),
+      .where(
+        and(
+          eq(notifications.organizationId, orgId),
+          isNull(notifications.resolvedAt),
+          // Request notices live and die with their request, not the stock.
+          inArray(notifications.kind, [...STOCK_ALERT_KINDS])
+        )
+      ),
   ]);
 
-  const wanted = new Map<string, { entityId: string; kind: Raised["kind"]; message: string }>();
+  const wanted = new Map<string, { entityId: string; kind: string; message: string }>();
   for (const item of items) {
     for (const alert of evaluateStock(item, now)) {
       wanted.set(`${item.entityId}:${alert.kind}`, { entityId: item.entityId, ...alert });
     }
   }
   const openKeys = new Set(open.map((n) => `${n.entityId}:${n.kind}`));
+
 
   // Resolved: the condition stopped (restocked, re-dated, or the record was
   // deleted, which drops it from `items`).
@@ -89,7 +102,7 @@ export async function syncStockAlerts(orgId: string, now: Date = new Date()): Pr
 
   // The partial unique index makes a concurrent evaluation a no-op rather than
   // a duplicate; only rows this call actually inserted come back.
-  return db
+  const inserted = await db
     .insert(notifications)
     .values(fresh)
     .onConflictDoNothing()
@@ -99,6 +112,7 @@ export async function syncStockAlerts(orgId: string, now: Date = new Date()): Pr
       kind: notifications.kind,
       message: notifications.message,
     });
+  return inserted.map((r) => ({ ...r, entityId: r.entityId! }));
 }
 
 /** Sync, then email whoever looks after stock about anything new. */
@@ -188,6 +202,18 @@ export async function emailAlarms(orgId: string, raised: Raised[]) {
   );
 }
 
+/**
+ * What this person may see: stock alarms on records inside their projects, and
+ * request notices addressed to them.
+ */
+function visibleTo(userId: string, projectIds: string[]) {
+  return and(
+    or(isNull(notifications.recipientId), eq(notifications.recipientId, userId)),
+    // Request notices have no record, so the project rule only bites on alarms.
+    or(isNull(notifications.entityId), projectScope(projectIds))
+  );
+}
+
 /** Alarms the person can see, newest first, with whether they've read each. */
 export async function listNotifications(
   orgId: string,
@@ -205,6 +231,9 @@ export async function listNotifications(
       displayId: entities.displayId,
       entityName: entities.name,
       typeSlug: entityTypes.slug,
+      requestId: notifications.requestId,
+      requestTitle: biobankRequests.title,
+      requestStatus: biobankRequests.status,
       read: sql<boolean>`${notificationReads.userId} IS NOT NULL`,
       // The item as it stands, so the alarm can be worded in the reader's language.
       stock: {
@@ -216,9 +245,10 @@ export async function listNotifications(
       },
     })
     .from(notifications)
-    .innerJoin(entities, eq(notifications.entityId, entities.id))
-    .innerJoin(entityTypes, eq(entities.entityTypeId, entityTypes.id))
+    .leftJoin(entities, eq(notifications.entityId, entities.id))
+    .leftJoin(entityTypes, eq(entities.entityTypeId, entityTypes.id))
     .leftJoin(inventoryItems, eq(inventoryItems.entityId, notifications.entityId))
+    .leftJoin(biobankRequests, eq(biobankRequests.id, notifications.requestId))
     .leftJoin(
       notificationReads,
       and(
@@ -234,7 +264,7 @@ export async function listNotifications(
           : opts.open
             ? isNull(notifications.resolvedAt)
             : isNotNull(notifications.resolvedAt),
-        projectScope(projectIds)
+        visibleTo(userId, projectIds)
       )
     )
     .orderBy(desc(notifications.createdAt))
@@ -246,7 +276,7 @@ export async function countUnread(orgId: string, userId: string, projectIds: str
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(notifications)
-    .innerJoin(entities, eq(notifications.entityId, entities.id))
+    .leftJoin(entities, eq(notifications.entityId, entities.id))
     .leftJoin(
       notificationReads,
       and(
@@ -259,7 +289,7 @@ export async function countUnread(orgId: string, userId: string, projectIds: str
         eq(notifications.organizationId, orgId),
         isNull(notifications.resolvedAt),
         isNull(notificationReads.userId),
-        projectScope(projectIds)
+        visibleTo(userId, projectIds)
       )
     );
   return row?.n ?? 0;
@@ -275,12 +305,12 @@ export async function markRead(
   const visible = await db
     .select({ id: notifications.id })
     .from(notifications)
-    .innerJoin(entities, eq(notifications.entityId, entities.id))
+    .leftJoin(entities, eq(notifications.entityId, entities.id))
     .where(
       and(
         eq(notifications.organizationId, orgId),
         ids ? inArray(notifications.id, ids) : undefined,
-        projectScope(projectIds)
+        visibleTo(userId, projectIds)
       )
     );
   if (visible.length === 0) return;
@@ -299,12 +329,22 @@ type Listed = Awaited<ReturnType<typeof listNotifications>>[number];
  */
 export function describeNotification(n: Listed, t: T): string {
   const kind = t(`alerts.kinds.${n.kind}`);
+  if (isRequestNotice(n.kind)) {
+    const title = n.requestTitle ?? "";
+    if (n.kind === "request_update") {
+      return n.requestStatus
+        ? t("alerts.request.update", { title, status: t(`biobank.statuses.${n.requestStatus}`) })
+        : n.message;
+    }
+    return t(`alerts.request.${n.kind === "request_approval" ? "approval" : "new"}`, { title });
+  }
+  const name = n.entityName ?? "";
   if (n.resolvedAt || !n.stock || n.stock.quantity === null || n.stock.unit === null) {
-    return t.locale === "en" ? n.message : t("alerts.resolvedLine", { kind, name: n.entityName });
+    return t.locale === "en" ? n.message : t("alerts.resolvedLine", { kind, name });
   }
   const match = evaluateStock(
     {
-      name: n.entityName,
+      name,
       quantity: n.stock.quantity,
       unit: n.stock.unit,
       minThreshold: n.stock.minThreshold,
@@ -314,5 +354,102 @@ export function describeNotification(n: Listed, t: T): string {
     new Date(),
     t
   ).find((a) => a.kind === n.kind);
-  return match?.message ?? t("alerts.resolvedLine", { kind, name: n.entityName });
+  return match?.message ?? t("alerts.resolvedLine", { kind, name });
+}
+
+const REQUEST_KINDS = new Set<string>(["request_approval", "request_new", "request_update"]);
+export function isRequestNotice(kind: string): kind is RequestNoticeKind {
+  return REQUEST_KINDS.has(kind);
+}
+
+/** Where a notification takes you. */
+export function notificationHref(n: Pick<Listed, "kind" | "typeSlug" | "displayId" | "requestId">) {
+  if (isRequestNotice(n.kind)) return `/biobank${n.requestId ? `#request-${n.requestId}` : ""}`;
+  return `/t/${n.typeSlug}/${n.displayId}`;
+}
+
+/** Members of the lab whose role carries `capability`. */
+export async function membersWho(orgId: string, capability: Capability, tx: Tx | typeof db = db) {
+  const rows = await tx
+    .select({ userId: user.id, email: user.email, name: user.name, role: member.role })
+    .from(member)
+    .innerJoin(user, eq(member.userId, user.id))
+    .where(eq(member.organizationId, orgId));
+  return rows.filter((r) => can(r.role, capability));
+}
+
+/**
+ * Bring a request's notices in line with where it now stands: close the ones
+ * that have been acted on, and address new ones to whoever must act next.
+ * Runs inside the status change's transaction so the two never disagree.
+ */
+export async function noticeRequest(
+  tx: Tx,
+  orgId: string,
+  request: { id: string; title: string; status: string; requestedBy: string | null },
+  actorId: string
+) {
+  const now = new Date();
+  const { status } = request;
+  const closed = ["collected", "cancelled", "rejected", "declined"].includes(status);
+
+  // Whatever asked for the step just taken has been answered.
+  const settled: RequestNoticeKind[] = [];
+  if (status !== "requested") settled.push("request_approval");
+  if (status !== "approved") settled.push("request_new");
+  const willUpdate =
+    request.requestedBy !== null &&
+    request.requestedBy !== actorId &&
+    ["approved", "rejected", "ready", "declined"].includes(status);
+  if (closed || willUpdate) settled.push("request_update");
+  await tx
+    .update(notifications)
+    .set({ resolvedAt: now })
+    .where(
+      and(
+        eq(notifications.requestId, request.id),
+        isNull(notifications.resolvedAt),
+        inArray(notifications.kind, settled)
+      )
+    );
+
+  const send = async (kind: RequestNoticeKind, recipients: string[], message: string) => {
+    const to = [...new Set(recipients)].filter((id) => id !== actorId);
+    if (to.length === 0) return;
+    await tx.insert(notifications).values(
+      to.map((recipientId) => ({
+        organizationId: orgId,
+        requestId: request.id,
+        recipientId,
+        kind,
+        message,
+        createdAt: now,
+      }))
+    );
+  };
+
+  if (status === "requested") {
+    const approvers = await membersWho(orgId, "biobank:approve", tx);
+    await send(
+      "request_approval",
+      approvers.map((a) => a.userId),
+      en.alerts.request.approval.replace("{title}", request.title)
+    );
+  } else if (status === "approved") {
+    const biobank = await membersWho(orgId, "biobank:manage", tx);
+    await send(
+      "request_new",
+      biobank.map((b) => b.userId),
+      en.alerts.request.new.replace("{title}", request.title)
+    );
+  }
+  if (willUpdate) {
+    await send(
+      "request_update",
+      [request.requestedBy!],
+      en.alerts.request.update
+        .replace("{title}", request.title)
+        .replace("{status}", en.biobank.statuses[status as keyof typeof en.biobank.statuses])
+    );
+  }
 }

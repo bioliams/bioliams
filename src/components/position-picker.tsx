@@ -27,6 +27,7 @@ export function PositionPicker({
   value,
   onChange,
   entityId,
+  reserved = [],
 }: {
   locationId: string;
   rows: number;
@@ -35,6 +36,8 @@ export function PositionPicker({
   onChange: (value: Position) => void;
   /** When editing, the record itself — its own well isn't "taken". */
   entityId?: string;
+  /** Wells already claimed elsewhere in the same form (other aliquots). */
+  reserved?: { row: number; col: number; label: string }[];
 }) {
   const t = useT();
   // Keyed by location so a stale answer for the previous box is never shown.
@@ -57,6 +60,10 @@ export function PositionPicker({
   const taken = new Map<string, Occupant>();
   for (const o of occupants ?? []) {
     if (o.entityId !== entityId) taken.set(`${o.row}:${o.col}`, o);
+  }
+  for (const r of reserved) {
+    const key = `${r.row}:${r.col}`;
+    if (!taken.has(key)) taken.set(key, { entityId: "", displayId: r.label, name: r.label, row: r.row, col: r.col });
   }
   const free = rows * cols - taken.size;
 

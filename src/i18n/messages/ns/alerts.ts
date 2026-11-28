@@ -4,6 +4,14 @@ const en = {
     expiring: "Expiring soon",
     out_of_stock: "Out of stock",
     low_stock: "Low stock",
+    request_approval: "Needs approval",
+    request_new: "New request",
+    request_update: "Your request",
+  },
+  request: {
+    approval: "New biobank request to approve: {title}",
+    new: "Approved biobank request to prepare: {title}",
+    update: "Your biobank request {title} is now: {status}",
   },
   outOfStock: "{name} is out of stock",
   outOfStockZero:
@@ -19,17 +27,17 @@ const en = {
   notStocked: "Not stocked",
   notStockedTitle: "No stock has been recorded for this item",
   bell: {
-    title: "Stock alarms",
+    title: "Notifications",
     label: "Notifications",
     labelUnread: "Notifications, {count} unread",
     markAllRead: "Mark all read",
-    empty: "Nothing expired, expiring or out of stock.",
+    empty: "Nothing new — no stock alarms or requests waiting on you.",
     openCenter: "Open notification center",
   },
   page: {
     title: "Notifications",
     description:
-      "Alarms for stock that has expired, expires within {days} days, has fallen to its low level, or reached its zero point. They clear themselves once the item is restocked, re-dated or discarded.",
+      "Biobank requests waiting on you, news on your own requests, and alarms for stock that has expired, expires within {days} days, has fallen to its low level, or reached its zero point. Alarms clear themselves once the item is restocked, re-dated or discarded; request notices once the request moves on.",
     active: "Active",
     resolved: "Resolved",
     count: "{count} × {kind}",
@@ -46,6 +54,14 @@ const fa: typeof en = {
     expiring: "نزدیک به انقضا",
     out_of_stock: "تمام شده",
     low_stock: "موجودی کم",
+    request_approval: "نیازمند تأیید",
+    request_new: "درخواست جدید",
+    request_update: "درخواست شما",
+  },
+  request: {
+    approval: "درخواست جدید بیوبانک برای تأیید: {title}",
+    new: "درخواست تأییدشدهٔ بیوبانک برای آماده‌سازی: {title}",
+    update: "وضعیت درخواست بیوبانک شما «{title}»: {status}",
   },
   outOfStock: "موجودی {name} تمام شده است",
   outOfStockZero:
@@ -61,17 +77,17 @@ const fa: typeof en = {
   notStocked: "ثبت نشده",
   notStockedTitle: "هنوز موجودی‌ای برای این مورد ثبت نشده",
   bell: {
-    title: "هشدارهای موجودی",
+    title: "اعلان‌ها",
     label: "اعلان‌ها",
     labelUnread: "اعلان‌ها، {count} خوانده‌نشده",
     markAllRead: "خواندن همه",
-    empty: "هیچ موردی منقضی، نزدیک به انقضا یا تمام‌شده نیست.",
+    empty: "مورد تازه‌ای نیست — هشدار موجودی یا درخواستی منتظر شما نیست.",
     openCenter: "باز کردن مرکز اعلان‌ها",
   },
   page: {
     title: "اعلان‌ها",
     description:
-      "هشدار برای موجودی‌هایی که منقضی شده‌اند، تا {days} روز دیگر منقضی می‌شوند، به حد هشدار رسیده‌اند یا به نقطهٔ صفر رسیده‌اند. پس از تأمین دوباره، تغییر تاریخ یا دور ریختن، خودبه‌خود برطرف می‌شوند.",
+      "درخواست‌های بیوبانک که منتظر شما هستند، خبرهای درخواست‌های خودتان، و هشدار برای موجودی‌هایی که منقضی شده‌اند، تا {days} روز دیگر منقضی می‌شوند، به حد هشدار رسیده‌اند یا به نقطهٔ صفر رسیده‌اند. هشدارها پس از تأمین دوباره، تغییر تاریخ یا دور ریختن، و اعلان درخواست‌ها پس از پیشرفت درخواست، خودبه‌خود برطرف می‌شوند.",
     active: "فعال",
     resolved: "برطرف‌شده",
     count: "{count} × {kind}",

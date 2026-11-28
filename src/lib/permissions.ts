@@ -16,11 +16,12 @@ export type Capability =
   | "schema:write" // define record types and their fields
   | "members:manage" // invite people, change roles
   | "biobank:manage" // work biobank requests through to pickup
+  | "biobank:approve" // approve or reject biobank requests (management)
   | "keys:manage"; // issue and revoke API keys
 
 const CAPABILITIES: Record<Role, Capability[]> = {
-  owner: ["records:write", "storage:write", "schema:write", "members:manage", "keys:manage", "biobank:manage"],
-  admin: ["records:write", "storage:write", "schema:write", "members:manage", "keys:manage", "biobank:manage"],
+  owner: ["records:write", "storage:write", "schema:write", "members:manage", "keys:manage", "biobank:manage", "biobank:approve"],
+  admin: ["records:write", "storage:write", "schema:write", "members:manage", "keys:manage", "biobank:manage", "biobank:approve"],
   member: ["records:write", "storage:write"],
   // The people who keep the freezers are the ones who pull samples for others.
   storage: ["records:write", "storage:write", "biobank:manage"],

@@ -16,7 +16,8 @@ interface AuditEntry {
     | "member"
     | "purchase"
     | "biobank_request"
-    | "project";
+    | "project"
+    | "analyte";
   targetId: string;
   targetLabel?: string;
   diff?: Record<string, unknown>;

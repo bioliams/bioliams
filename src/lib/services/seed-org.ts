@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/db";
 import { entityTypes, locations } from "@/db/schema";
 import type { FieldDef } from "@/db/schema/lims";
+import { addDefaultAnalytes } from "./results";
 
 interface TypeTemplate {
   name: string;
@@ -85,4 +86,6 @@ export async function seedOrganization(orgId: string) {
     { organizationId: orgId, parentId: rack.id, name: "Box 1", kind: "box" as const, gridRows: 9, gridCols: 9 },
     { organizationId: orgId, parentId: rack.id, name: "Box 2", kind: "box" as const, gridRows: 9, gridCols: 9 },
   ]);
+  // A routine chemistry and blood count panel, so results can be entered on day one.
+  await addDefaultAnalytes(orgId, null);
 }

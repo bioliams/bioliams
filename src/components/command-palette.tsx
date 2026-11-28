@@ -41,6 +41,7 @@ const PAGES: PageItem[] = [
   { label: "nav.useStock", href: "/inventory/use", icon: FlaskConical, keywords: "consume record usage" },
   { label: "nav.purchasing", href: "/purchasing", icon: ShoppingCart, keywords: "order buy request" },
   { label: "nav.biobank", href: "/biobank", icon: HandHelping, keywords: "biobank sample request pickup collect" },
+  { label: "nav.results", href: "/results", icon: FlaskConical, keywords: "results analyte test lab value unit" },
   { label: "nav.auditLog", href: "/settings/audit", icon: FileText, keywords: "history changes" },
 ];
 

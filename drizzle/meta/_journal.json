@@ -78,6 +78,20 @@
       "when": 1794377996374,
       "tag": "0010_stock_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795841505397,
+      "tag": "0011_biobank_approval_results",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795842410793,
+      "tag": "0012_usernames",
+      "breakpoints": true
     }
   ]
 }

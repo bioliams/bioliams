@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { FieldDef } from "@/db/schema/lims";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/date-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { EntityFieldInput } from "@/components/entity-field-input";
 import { PositionPicker, type Position } from "@/components/position-picker";
+import { AliquotRows, type AliquotDraft } from "@/components/aliquot-rows";
 import { createEntityAction, updateEntityAction } from "@/app/(app)/t/[slug]/actions";
 import { useT } from "@/i18n/client";
 import { kindLabel, statusLabel } from "@/i18n/labels";
@@ -72,6 +74,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
   const [minThreshold, setMinThreshold] = useState("");
   const [zeroPoint, setZeroPoint] = useState("0");
   const [lot, setLot] = useState("");
+  const [aliquots, setAliquots] = useState<AliquotDraft[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
 
@@ -100,16 +103,28 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
           data,
           ...where,
         })
-      : await createEntityAction({
-          typeSlug: type.slug,
-          name,
-          status,
-          data,
-          ...where,
-          ...(type.isInventory
-            ? { quantity, unit, expiresAt, minThreshold, zeroPoint, lot: lot.trim() || null }
-            : {}),
-        });
+      : await createEntityAction(
+          {
+            typeSlug: type.slug,
+            name,
+            status,
+            data,
+            ...where,
+            ...(type.isInventory
+              ? { quantity, unit, expiresAt, minThreshold, zeroPoint, lot: lot.trim() || null }
+              : {}),
+          },
+          aliquots.map((a) => {
+            const loc = locations.find((l) => l.id === a.locationId);
+            const placed = loc?.gridRows && loc.gridCols && a.position ? a.position : null;
+            return {
+              locationId: a.locationId || null,
+              positionRow: placed?.row ?? null,
+              positionCol: placed?.col ?? null,
+              quantity: type.isInventory ? a.quantity : null,
+            };
+          })
+        );
 
     setPending(false);
     if (result.error) {
@@ -118,7 +133,10 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
       return;
     }
     toast.success(
-      editing ? t("record.dialog.updated") : t("record.dialog.registered", { id: result.value ?? "" })
+      editing ? t("record.dialog.updated") : t("record.dialog.registered", { id: result.value ?? "" }),
+      !editing && aliquots.length
+        ? { description: t("record.aliquots.registered", { count: aliquots.length }) }
+        : undefined
     );
     onOpenChange(false);
     if (!editing) {
@@ -126,6 +144,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
       setData({});
       // Keep the box — the next sample usually goes next to this one.
       setPosition(null);
+      setAliquots([]);
     }
     router.refresh();
   }
@@ -204,6 +223,11 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                 value={position}
                 onChange={setPosition}
                 entityId={entity?.id}
+                reserved={aliquots.flatMap((a, i) =>
+                  a.position && a.locationId === locationId
+                    ? [{ ...a.position, label: t("record.aliquots.number", { n: i + 1 }) }]
+                    : []
+                )}
               />
               {errors.position && <p className="text-xs text-red-600">{errors.position}</p>}
             </div>
@@ -227,12 +251,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
               </div>
               <div className="space-y-2">
                 <Label htmlFor="entity-expires">{t("record.dialog.expiryDate")}</Label>
-                <Input
-                  id="entity-expires"
-                  type="date"
-                  value={expiresAt}
-                  onChange={(e) => setExpiresAt(e.target.value)}
-                />
+                <DateInput id="entity-expires" value={expiresAt} onChange={setExpiresAt} />
                 {errors.expiresAt && <p className="text-xs text-red-600">{errors.expiresAt}</p>}
               </div>
               <div className="space-y-2">
@@ -265,6 +284,21 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                 />
               </div>
             </div>
+          )}
+
+          {!editing && (
+            <AliquotRows
+              value={aliquots}
+              onChange={setAliquots}
+              locations={locations}
+              tracksStock={type.isInventory}
+              unit={unit}
+              parentPlace={{
+                locationId: locationId === NO_LOCATION ? null : locationId,
+                position: grid ? position : null,
+              }}
+              error={errors.aliquots}
+            />
           )}
 
           {type.fields.map((field) => (

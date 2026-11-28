@@ -85,10 +85,23 @@ export function summariseAudit(action: string, diff: Diff, t: T = englishT): str
     case "entity.transfer": {
       return diff.note ? `${v(diff.moved)} · ${v(diff.note)}` : v(diff.moved);
     }
+    case "results.save":
+      return v(diff.results);
+    case "analyte.defaults":
+      return v(diff.added);
     case "entity.checkout":
-      return diff.note ? t("audit.takenOutNote", { note: v(diff.note) }) : t("audit.takenOut");
-    case "entity.checkin":
-      return t("audit.broughtBack");
+    case "entity.checkin": {
+      const base =
+        action === "entity.checkin"
+          ? t("audit.broughtBack")
+          : diff.note
+            ? t("audit.takenOutNote", { note: v(diff.note) })
+            : t("audit.takenOut");
+      // With an amount, the movement changed the stock level too.
+      return diff.amount
+        ? [base, v(diff.amount), t("audit.left", { amount: v(diff.remaining) })].join(" · ")
+        : base;
+    }
     case "inventory.update": {
       const before = isRecord(diff.before) ? diff.before : {};
       const after = isRecord(diff.after) ? diff.after : {};

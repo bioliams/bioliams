@@ -16,10 +16,11 @@ import {
 import { markReadAction } from "@/app/(app)/notifications/actions";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
+import type { NotificationKind } from "@/db/schema/lims";
 
 export interface BellItem {
   id: string;
-  kind: "expired" | "expiring" | "out_of_stock" | "low_stock";
+  kind: NotificationKind;
   message: string;
   href: string;
   read: boolean;
@@ -30,6 +31,9 @@ const DOT: Record<BellItem["kind"], string> = {
   out_of_stock: "bg-red-500",
   expiring: "bg-amber-500",
   low_stock: "bg-amber-500",
+  request_approval: "bg-sky-500",
+  request_new: "bg-sky-500",
+  request_update: "bg-emerald-500",
 };
 
 /** Header bell: unread alarm count, the latest open alarms, and a way through to all of them. */

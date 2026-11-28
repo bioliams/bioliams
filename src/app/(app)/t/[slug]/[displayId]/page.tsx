@@ -21,6 +21,8 @@ import { ActorChip } from "@/components/actor-chip";
 import { EntityDetailActions } from "./detail-actions";
 import { AttachmentsPanel } from "./attachments-panel";
 import { StockPanel } from "./stock-panel";
+import { ResultsPanel } from "./results-panel";
+import { listAnalytes, listResultsForEntity } from "@/lib/services/results";
 import { StockStatus } from "@/components/stock-status";
 import { formatExpiryDate, expiryLabel } from "@/lib/stock-alerts";
 import { getT } from "@/i18n/server";
@@ -41,7 +43,7 @@ export default async function EntityDetailPage({
     getEntity(ctx.orgId, displayId, ctx.projectIds).catch(notFoundOn404),
   ]);
 
-  const [children, locations, files, history, inventory, projects, stocked] = await Promise.all([
+  const [children, locations, files, history, inventory, projects, stocked, analytes, results] = await Promise.all([
     getChildren(ctx.orgId, entity.id),
     listLocations(ctx.orgId),
     listAttachments(ctx.orgId, entity.id),
@@ -49,6 +51,8 @@ export default async function EntityDetailPage({
     getInventoryForEntity(ctx.orgId, entity.id),
     listProjects(ctx.orgId),
     entityHasMovements(ctx.orgId, entity.id),
+    listAnalytes(ctx.orgId),
+    listResultsForEntity(ctx.orgId, entity.id),
   ]);
 
   const labelSvg = await qrSvg(entity.displayId, 112);
@@ -251,6 +255,7 @@ export default async function EntityDetailPage({
             holderName,
             isMine: entity.checkedOutBy === ctx.userId,
             since: entity.checkedOutAt ? formatDateTime(entity.checkedOutAt, t.locale) : null,
+            quantity: entity.checkedOutQuantity,
           }}
           canWrite={can(ctx.role, "records:write")}
           projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))}
@@ -277,6 +282,30 @@ export default async function EntityDetailPage({
             </div>
           </CardContent>
         </Card>
+
+        <ResultsPanel
+          entity={{ id: entity.id, displayId: entity.displayId, name: entity.name }}
+          path={`/t/${slug}/${entity.displayId}`}
+          canWrite={can(ctx.role, "records:write")}
+          analytes={analytes.map((a) => ({
+            id: a.id,
+            name: a.name,
+            code: a.code,
+            unit: a.unit,
+            category: a.category,
+            refLow: a.refLow,
+            refHigh: a.refHigh,
+          }))}
+          results={results.map(({ result, analyte }) => ({
+            analyteId: analyte.id,
+            name: analyte.name,
+            value: result.value,
+            unit: result.unit,
+            measuredAt: result.measuredAt?.toISOString() ?? null,
+            refLow: analyte.refLow,
+            refHigh: analyte.refHigh,
+          }))}
+        />
 
         <AttachmentsPanel
           entityId={entity.id}

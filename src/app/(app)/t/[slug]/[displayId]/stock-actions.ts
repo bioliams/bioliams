@@ -78,12 +78,14 @@ export async function custodyAction(
   entityId: string,
   slug: string,
   displayId: string,
-  action: "checkout" | "checkin"
+  action: "checkout" | "checkin",
+  amount?: string | null,
+  note?: string
 ): Promise<ActionResult> {
   const ctx = await requireOrg();
   try {
     requireCan(ctx.role, "records:write");
-    await setCustody(ctx.orgId, ctx.userId, entityId, action);
+    await setCustody(ctx.orgId, ctx.userId, entityId, action, note || undefined, amount);
     revalidate(slug, displayId);
     return { ok: true };
   } catch (err) {

@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --tsconfig scripts/tsconfig.json --env-file=.env scripts/seed-demo.ts",
-    "db:seed:demo": "tsx --tsconfig scripts/tsconfig.json --env-file=.env scripts/seed-demo-lab.ts"
+    "db:seed:demo": "tsx --tsconfig scripts/tsconfig.json --env-file=.env scripts/seed-demo-lab.ts",
+    "admin:create": "tsx --tsconfig scripts/tsconfig.json --env-file=.env scripts/create-admin.ts"
   },
   "dependencies": {
     "@tanstack/react-table": "^9.0.0",

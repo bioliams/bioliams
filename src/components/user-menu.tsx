@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -135,6 +136,9 @@ export function UserMenu({
           {image && (
             <DropdownMenuItem onClick={removePhoto}>{t("nav.userMenu.removePhoto")}</DropdownMenuItem>
           )}
+          <DropdownMenuItem asChild>
+            <Link href="/settings/password">{t("nav.userMenu.changePassword")}</Link>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <LanguageMenuItems />
           <DropdownMenuSeparator />

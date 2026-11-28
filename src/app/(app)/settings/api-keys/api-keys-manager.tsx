@@ -27,7 +27,7 @@ export interface ApiKeyRow {
   createdAt: string;
 }
 
-export function ApiKeysManager({ keys }: { keys: ApiKeyRow[] }) {
+export function ApiKeysManager({ keys, origin }: { keys: ApiKeyRow[]; origin: string }) {
   const router = useRouter();
   const t = useT();
   const [name, setName] = useState("");
@@ -69,6 +69,8 @@ export function ApiKeysManager({ keys }: { keys: ApiKeyRow[] }) {
           </>
         }
       />
+
+      <ApiGuide origin={origin} />
 
       {newKey && (
         <Card className="border-primary/50">
@@ -139,5 +141,48 @@ export function ApiKeysManager({ keys }: { keys: ApiKeyRow[] }) {
         </Table>
       </div>
     </div>
+  );
+}
+
+/** What a key is for, what it can do, and a request to copy. */
+function ApiGuide({ origin }: { origin: string }) {
+  const t = useT();
+  const can = [
+    t("settings.apiKeys.guide.can1"),
+    t("settings.apiKeys.guide.can2"),
+    t("settings.apiKeys.guide.can3"),
+    t("settings.apiKeys.guide.can4"),
+  ];
+  const example = `curl -H "Authorization: Bearer lk_…" \\
+  "${origin}/api/v1/entities?type=sample&q=PT-014"`;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{t("settings.apiKeys.guide.title")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <p>{t("settings.apiKeys.guide.what")}</p>
+        <div>
+          <p className="font-medium">{t("settings.apiKeys.guide.canTitle")}</p>
+          <ul className="ms-5 list-disc text-muted-foreground">
+            {can.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-muted-foreground">{t("settings.apiKeys.guide.limits")}</p>
+        <div className="space-y-1.5">
+          <p className="font-medium">{t("settings.apiKeys.guide.howTitle")}</p>
+          <p className="text-muted-foreground">{t("settings.apiKeys.guide.how")}</p>
+          <pre className="overflow-x-auto rounded bg-muted p-3 text-xs" dir="ltr">{example}</pre>
+          <p className="text-muted-foreground">
+            {t("settings.apiKeys.guide.docs")}{" "}
+            <a href="/api/v1/openapi.json" className="font-mono text-primary hover:underline" target="_blank" rel="noreferrer">
+              /api/v1/openapi.json
+            </a>
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

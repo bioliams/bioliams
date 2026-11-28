@@ -14,25 +14,37 @@ import {
 } from "@/db/schema";
 import { logAudit } from "@/lib/audit";
 import { ServiceError } from "@/lib/service-error";
-import { allowedNext, needsResponse, STATUS_LABELS, type BiobankStatus } from "@/lib/biobank-flow";
+import {
+  allowedNext,
+  moveMadeAs,
+  needsResponse,
+  STATUS_LABELS,
+  takesStock,
+  type BiobankStatus,
+  type Hat,
+} from "@/lib/biobank-flow";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { baseUrl } from "@/lib/auth";
 import { wellLabel } from "@/lib/well";
 import { projectScope } from "./projects";
 import { consumeInTx } from "./inventory";
+import { membersWho, noticeRequest } from "./notifications";
 
 const handler = alias(user, "handler");
+const approver = alias(user, "approver");
 
 export async function listBiobankRequests(orgId: string) {
   const rows = await db
     .select({
       request: biobankRequests,
-      requesterName: user.name,
+      enteredByName: user.name,
       handlerName: handler.name,
+      approverName: approver.name,
     })
     .from(biobankRequests)
     .leftJoin(user, eq(biobankRequests.requestedBy, user.id))
     .leftJoin(handler, eq(biobankRequests.handledBy, handler.id))
+    .leftJoin(approver, eq(biobankRequests.approvedBy, approver.id))
     .where(eq(biobankRequests.organizationId, orgId))
     .orderBy(desc(biobankRequests.createdAt))
     .limit(300);
@@ -53,6 +65,7 @@ export async function listBiobankRequests(orgId: string) {
           locationName: locations.name,
           positionRow: entities.positionRow,
           positionCol: entities.positionCol,
+          checkedOutBy: entities.checkedOutBy,
         })
         .from(biobankRequestItems)
         .innerJoin(entities, eq(biobankRequestItems.entityId, entities.id))
@@ -79,6 +92,7 @@ export async function listBiobankRequests(orgId: string) {
       stock: i.stockUnit != null ? { quantity: i.stockQuantity!, unit: i.stockUnit } : null,
       displayId: i.displayId,
       name: i.name,
+      checkedOut: i.checkedOutBy !== null,
       href: `/t/${i.typeSlug}/${i.displayId}`,
       // The biobank's question is "where is it?" — answer it down to the well.
       where:
@@ -91,6 +105,8 @@ export async function listBiobankRequests(orgId: string) {
 
 export interface BiobankRequestInput {
   title: string;
+  /** Who it's for, as typed; defaults to the person entering it. */
+  requesterName?: string | null;
   details?: string | null;
   neededBy?: string | null; // yyyy-mm-dd
   /**
@@ -179,6 +195,7 @@ export async function createBiobankRequest(
         title,
         details: input.details?.trim() || null,
         neededBy,
+        requesterName: input.requesterName?.trim() || null,
         requestedBy: actorId,
       })
       .returning();
@@ -206,11 +223,17 @@ export async function createBiobankRequest(
                 .map((f) => (amounts.get(f.displayId) ? `${f.displayId} (${amounts.get(f.displayId)} ${f.unit})` : f.displayId))
                 .join(", ") || null,
             neededBy: input.neededBy || null,
+            requester: row.requesterName,
           },
         },
       },
       tx
     );
+    // Management hears about it straight away: nothing moves until they approve.
+    await noticeRequest(tx, orgId, row, actorId);
+    return row;
+  }).then(async (row) => {
+    await emailStaff(orgId, row, "biobank:approve", actorId);
     return row;
   });
 }
@@ -222,7 +245,7 @@ export async function createBiobankRequest(
  */
 export async function setBiobankStatus(
   orgId: string,
-  actor: { id: string; canManage: boolean },
+  actor: { id: string; canManage: boolean; canApprove: boolean },
   id: string,
   to: BiobankStatus,
   response?: string | null,
@@ -248,7 +271,8 @@ export async function setBiobankStatus(
       .limit(1);
     if (!existing) throw new ServiceError("Request not found", 404);
 
-    const hats: ("biobank" | "requester")[] = [];
+    const hats: Hat[] = [];
+    if (actor.canApprove) hats.push("approver");
     if (actor.canManage) hats.push("biobank");
     if (existing.requestedBy === actor.id) hats.push("requester");
     if (!allowedNext(existing.status, hats).includes(to)) {
@@ -258,12 +282,21 @@ export async function setBiobankStatus(
       );
     }
 
-    const byBiobank = actor.canManage && to !== "cancelled";
+    const as = moveMadeAs(existing.status, to, hats);
+    const byApprover = as === "approver";
+    const byBiobank = as === "biobank";
     const now = new Date();
 
     const taken: string[] = [];
-    if (to === "ready") {
-      taken.push(...(await takeFromStock(tx, orgId, actor.id, existing, take, now)));
+    if (takesStock(to)) {
+      // Only the biobank chooses amounts; a requester confirming pickup takes
+      // what was asked for.
+      taken.push(
+        ...(await takeFromStock(tx, orgId, actor.id, existing, byBiobank ? take : undefined, now))
+      );
+    }
+    if (to === "collected") {
+      taken.push(...(await handOver(tx, orgId, actor.id, existing, now)));
     }
     const [updated] = await tx
       .update(biobankRequests)
@@ -273,6 +306,13 @@ export async function setBiobankStatus(
         ...(byBiobank ? { handledBy: actor.id } : {}),
         // Keep the last thing the biobank said unless they say something new.
         ...(note !== null && byBiobank ? { response: note } : {}),
+        ...(byApprover
+          ? {
+              approvedBy: to === "requested" ? null : actor.id,
+              approvedAt: to === "requested" ? null : now,
+              approvalNote: to === "requested" ? null : note,
+            }
+          : {}),
         ...(to === "ready" ? { readyAt: now } : {}),
         ...(to === "collected" ? { collectedAt: now } : {}),
         ...(to === "requested" || to === "processing" ? { readyAt: null } : {}),
@@ -296,15 +336,105 @@ export async function setBiobankStatus(
       },
       tx
     );
+    await noticeRequest(tx, orgId, updated, actor.id);
     return { updated, existing };
   });
 
-  // After commit: tell the requester when there's something for them to do.
+  // After commit: email whoever has to act next.
   const { updated } = row;
-  if ((to === "ready" || to === "declined") && updated.requestedBy && updated.requestedBy !== actor.id) {
-    await notifyRequester(orgId, updated.requestedBy, updated.title, to, updated.response);
+  if (to === "requested") await emailStaff(orgId, updated, "biobank:approve", actor.id);
+  if (to === "approved") await emailStaff(orgId, updated, "biobank:manage", actor.id);
+  if (
+    (to === "ready" || to === "declined" || to === "approved" || to === "rejected") &&
+    updated.requestedBy &&
+    updated.requestedBy !== actor.id
+  ) {
+    const said = to === "approved" || to === "rejected" ? updated.approvalNote : updated.response;
+    await notifyRequester(orgId, updated.requestedBy, updated.title, to, said);
   }
   return updated;
+}
+
+/**
+ * The samples leave with the requester. Records that don't track stock (one
+ * record is one tube) can't be "deducted", so they're checked out to the
+ * requester instead: off the shelf, with a name against them, until checked
+ * back in.
+ */
+async function handOver(
+  tx: Tx,
+  orgId: string,
+  actorId: string,
+  request: typeof biobankRequests.$inferSelect,
+  now: Date
+) {
+  const holder = request.requestedBy ?? actorId;
+  const rows = await tx
+    .select({ entityId: entities.id, displayId: entities.displayId, checkedOutBy: entities.checkedOutBy })
+    .from(biobankRequestItems)
+    .innerJoin(entities, eq(biobankRequestItems.entityId, entities.id))
+    .leftJoin(inventoryItems, eq(inventoryItems.entityId, entities.id))
+    .where(
+      and(
+        eq(biobankRequestItems.requestId, request.id),
+        isNull(inventoryItems.id),
+        isNull(entities.deletedAt)
+      )
+    );
+  const out = rows.filter((r) => r.checkedOutBy === null);
+  if (out.length === 0) return [];
+  await tx
+    .update(entities)
+    .set({ checkedOutBy: holder, checkedOutAt: now, checkedOutQuantity: null, updatedAt: now })
+    .where(inArray(entities.id, out.map((r) => r.entityId)));
+  await tx
+    .update(biobankRequestItems)
+    .set({ takenAt: now })
+    .where(
+      and(
+        eq(biobankRequestItems.requestId, request.id),
+        inArray(biobankRequestItems.entityId, out.map((r) => r.entityId))
+      )
+    );
+  return out.map((r) => `${r.displayId} handed over`);
+}
+
+/** Email the people whose role makes them act on a request next. */
+async function emailStaff(
+  orgId: string,
+  request: { title: string; requesterName: string | null; requestedBy: string | null; details: string | null },
+  capability: "biobank:approve" | "biobank:manage",
+  actorId: string
+) {
+  const [staff, [lab], [entered]] = await Promise.all([
+    membersWho(orgId, capability),
+    db.select({ name: organization.name }).from(organization).where(eq(organization.id, orgId)).limit(1),
+    request.requestedBy
+      ? db.select({ name: user.name }).from(user).where(eq(user.id, request.requestedBy)).limit(1)
+      : Promise.resolve([] as { name: string }[]),
+  ]);
+  const to = staff.filter((s) => s.userId !== actorId && s.email);
+  if (to.length === 0) return;
+  const who = escapeHtml(request.requesterName || entered?.name || "Someone");
+  const title = escapeHtml(request.title);
+  const labName = escapeHtml(lab?.name ?? "your lab");
+  const approving = capability === "biobank:approve";
+  const subject = approving
+    ? `Biobank request to approve: ${request.title}`
+    : `Approved biobank request to prepare: ${request.title}`;
+  const lead = approving
+    ? `${who} asked the biobank in ${labName} for <strong>${title}</strong>. It needs approval before the biobank can prepare it.`
+    : `<strong>${title}</strong> for ${who} in ${labName} was approved and is ready for the biobank to prepare.`;
+  const details = request.details ? `<p>${escapeHtml(request.details)}</p>` : "";
+  await Promise.all(
+    to.map((person) =>
+      sendEmail(
+        person.email,
+        subject,
+        `<p>${lead}</p>${details}<p><a href="${baseUrl()}/biobank">Open biobank requests</a></p>`
+      )
+    )
+  );
 }
 
 /**
@@ -408,7 +538,7 @@ async function notifyRequester(
   orgId: string,
   userId: string,
   title: string,
-  status: "ready" | "declined",
+  status: "ready" | "declined" | "approved" | "rejected",
   response: string | null
 ) {
   const [[person], [lab]] = await Promise.all([
@@ -418,16 +548,22 @@ async function notifyRequester(
   if (!person?.email) return;
 
   const safeTitle = escapeHtml(title);
-  const note = response ? `<p><strong>From the biobank:</strong> ${escapeHtml(response)}</p>` : "";
+  const from = status === "approved" || status === "rejected" ? "From management" : "From the biobank";
+  const note = response ? `<p><strong>${from}:</strong> ${escapeHtml(response)}</p>` : "";
   const link = `${baseUrl()}/biobank`;
-  const subject =
-    status === "ready"
-      ? `Ready for pickup: ${title}`
-      : `Biobank request declined: ${title}`;
-  const lead =
-    status === "ready"
-      ? `Your biobank request <strong>${safeTitle}</strong> in ${escapeHtml(lab?.name ?? "your lab")} is ready to be picked up.`
-      : `Your biobank request <strong>${safeTitle}</strong> in ${escapeHtml(lab?.name ?? "your lab")} was declined.`;
+  const labName = escapeHtml(lab?.name ?? "your lab");
+  const subject = {
+    ready: `Ready for pickup: ${title}`,
+    declined: `Biobank request declined: ${title}`,
+    approved: `Biobank request approved: ${title}`,
+    rejected: `Biobank request rejected: ${title}`,
+  }[status];
+  const lead = {
+    ready: `Your biobank request <strong>${safeTitle}</strong> in ${labName} is ready to be picked up.`,
+    declined: `Your biobank request <strong>${safeTitle}</strong> in ${labName} was declined.`,
+    approved: `Your biobank request <strong>${safeTitle}</strong> in ${labName} was approved; the biobank will prepare it.`,
+    rejected: `Your biobank request <strong>${safeTitle}</strong> in ${labName} was not approved.`,
+  }[status];
 
   await sendEmail(
     person.email,

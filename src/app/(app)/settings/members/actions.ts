@@ -9,6 +9,12 @@ import { requireCan, ROLES, type Role } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
 import { ServiceError } from "@/lib/service-error";
 import { type ActionResult, actionError } from "@/lib/action-result";
+import {
+  changeOwnPassword,
+  createManagedUser,
+  removeMember,
+  resetMemberPassword,
+} from "@/lib/services/accounts";
 
 export async function setMemberRoleAction(
   memberId: string,
@@ -59,6 +65,59 @@ export async function setMemberRoleAction(
     });
 
     revalidatePath("/settings/members");
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function createUserAction(input: {
+  name: string;
+  username: string;
+  role: string;
+  password?: string | null;
+}): Promise<ActionResult<{ username: string; password: string }>> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx.role, "members:manage");
+    const { username, password } = await createManagedUser(ctx.orgId, ctx.userId, input);
+    revalidatePath("/settings/members");
+    return { ok: true, value: { username, password } };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function resetPasswordAction(
+  memberId: string,
+  password?: string | null
+): Promise<ActionResult<{ username: string; password: string }>> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx.role, "members:manage");
+    const value = await resetMemberPassword(ctx.orgId, ctx.userId, memberId, password);
+    return { ok: true, value };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function removeMemberAction(memberId: string): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx.role, "members:manage");
+    await removeMember(ctx.orgId, ctx.userId, memberId);
+    revalidatePath("/settings/members");
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function changeOwnPasswordAction(current: string, next: string): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    await changeOwnPassword(ctx.userId, current, next);
     return { ok: true };
   } catch (err) {
     return actionError(err);

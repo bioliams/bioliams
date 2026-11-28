@@ -153,6 +153,74 @@ export async function createEntity(
   return outerTx ? run(outerTx) : db.transaction(run);
 }
 
+export interface AliquotInput {
+  locationId?: string | null;
+  positionRow?: number | null;
+  positionCol?: number | null;
+  /** How much goes into this aliquot, for stock-tracked types. */
+  quantity?: string | null;
+}
+
+/**
+ * Register a record and its aliquots in one go — the usual way a blood draw
+ * arrives: one sample, split at the bench into tubes that go to different
+ * boxes and wells. All of it or none of it, so a clash on the last well
+ * doesn't leave half a registration behind.
+ */
+export async function createEntityWithAliquots(
+  orgId: string,
+  actorId: string | null,
+  input: CreateEntityInput,
+  aliquots: AliquotInput[]
+) {
+  if (aliquots.length > 96) {
+    throw new ServiceError("Register up to 96 aliquots at a time", 400, { aliquots: "96 at most" });
+  }
+  const seen = new Set<string>();
+  for (const [i, a] of aliquots.entries()) {
+    if (a.locationId && a.positionRow != null && a.positionCol != null) {
+      const key = `${a.locationId}:${a.positionRow}:${a.positionCol}`;
+      const parentKey = `${input.locationId}:${input.positionRow}:${input.positionCol}`;
+      if (seen.has(key) || key === parentKey) {
+        throw new ServiceError("Two tubes can't share a well", 400, {
+          aliquots: `Aliquot ${i + 1} is in a well already used in this registration`,
+        });
+      }
+      seen.add(key);
+    }
+    const q = a.quantity == null ? "" : String(a.quantity).trim();
+    if (q && !(Number(q) >= 0)) {
+      throw new ServiceError("Validation failed", 400, {
+        aliquots: `Aliquot ${i + 1}: enter an amount of zero or more`,
+      });
+    }
+  }
+
+  return db.transaction(async (tx) => {
+    const parent = await createEntity(orgId, actorId, input, tx);
+    const children = [];
+    for (const [i, a] of aliquots.entries()) {
+      children.push(
+        await createEntity(
+          orgId,
+          actorId,
+          {
+            ...input,
+            name: `${parent.name} aliquot ${i + 1}`,
+            parentId: parent.id,
+            locationId: a.locationId ?? null,
+            positionRow: a.positionRow ?? null,
+            positionCol: a.positionCol ?? null,
+            quantity: a.quantity == null || String(a.quantity).trim() === "" ? null : String(a.quantity).trim(),
+          },
+          tx
+        )
+      );
+    }
+    return { parent, children };
+  });
+}
+
 export async function getEntity(
   orgId: string,
   idOrDisplayId: string,

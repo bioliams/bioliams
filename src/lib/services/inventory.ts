@@ -552,75 +552,138 @@ export async function transferEntity(
  * Take a record off the shelf, or put it back.
  *
  * A tube on someone's bench is not lost, but it is not in the freezer either,
- * and "who has it" is the question that gets asked at 5pm.
+ * and "who has it" is the question that gets asked at 5pm. For stock-tracked
+ * records the movement can carry an amount: what leaves with the check-out
+ * comes off the level, and what comes back with the check-in goes on again —
+ * so 5 mL out and 2 mL back leaves the 3 mL that was used accounted for.
  */
 export async function setCustody(
   orgId: string,
   actorId: string | null,
   entityId: string,
   action: "checkout" | "checkin",
-  note?: string
+  note?: string,
+  /** Optional amount, in the stock unit; blank means custody only. */
+  amount?: string | null
 ) {
-  const [current] = await db
-    .select({
-      displayId: entities.displayId,
-      name: entities.name,
-      checkedOutBy: entities.checkedOutBy,
-    })
-    .from(entities)
-    .where(
-      and(
-        eq(entities.organizationId, orgId),
-        eq(entities.id, entityId),
-        isNull(entities.deletedAt)
-      )
-    )
-    .limit(1);
-  if (!current) throw new ServiceError("Record not found", 404);
-
-  if (action === "checkout" && current.checkedOutBy && current.checkedOutBy !== actorId) {
-    const [holder] = await db
-      .select({ name: user.name })
-      .from(user)
-      .where(eq(user.id, current.checkedOutBy))
-      .limit(1);
-    throw new ServiceError(
-      `${holder?.name ?? "Someone else"} has this out already — ask them to check it back in`,
-      400
-    );
-  }
-
-  await db
-    .update(entities)
-    .set({
-      checkedOutBy: action === "checkout" ? actorId : null,
-      checkedOutAt: action === "checkout" ? new Date() : null,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(entities.organizationId, orgId), eq(entities.id, entityId)));
-
-  const stock = await getInventoryForEntity(orgId, entityId);
-  if (stock) {
-    await db.insert(inventoryEvents).values({
-      organizationId: orgId,
-      entityId,
-      kind: action,
-      delta: "0",
-      quantityAfter: stock.quantity,
-      unit: stock.unit,
-      note: note ?? null,
-      actorId,
+  const raw = amount?.trim() ?? "";
+  if (raw && !(Number(raw) > 0 && Number.isFinite(Number(raw)))) {
+    throw new ServiceError("Enter an amount greater than zero", 400, {
+      amount: "Enter an amount greater than zero",
     });
   }
 
-  await logAudit({
-    orgId,
-    actorId,
-    action: `entity.${action}`,
-    targetKind: "entity",
-    targetId: entityId,
-    targetLabel: `${current.displayId} ${current.name}`,
-    diff: note ? { note } : undefined,
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({
+        displayId: entities.displayId,
+        name: entities.name,
+        checkedOutBy: entities.checkedOutBy,
+        checkedOutQuantity: entities.checkedOutQuantity,
+      })
+      .from(entities)
+      .where(
+        and(
+          eq(entities.organizationId, orgId),
+          eq(entities.id, entityId),
+          isNull(entities.deletedAt)
+        )
+      )
+      .for("update")
+      .limit(1);
+    if (!current) throw new ServiceError("Record not found", 404);
+
+    if (action === "checkout" && current.checkedOutBy && current.checkedOutBy !== actorId) {
+      const [holder] = await tx
+        .select({ name: user.name })
+        .from(user)
+        .where(eq(user.id, current.checkedOutBy))
+        .limit(1);
+      throw new ServiceError(
+        `${holder?.name ?? "Someone else"} has this out already — ask them to check it back in`,
+        400
+      );
+    }
+
+    const [stock] = await tx
+      .select()
+      .from(inventoryItems)
+      .where(and(eq(inventoryItems.organizationId, orgId), eq(inventoryItems.entityId, entityId)))
+      .limit(1);
+    if (raw && !stock) throw new ServiceError("This record does not track inventory", 404);
+
+    let level = stock;
+    if (raw && stock) {
+      const signed = action === "checkout" ? `-${raw}` : raw;
+      // Same floor as consumption: a check-out can't take more than is there.
+      const [row] = await tx
+        .update(inventoryItems)
+        .set({ quantity: sql`${inventoryItems.quantity} + ${signed}::numeric`, updatedAt: new Date() })
+        .where(
+          and(
+            eq(inventoryItems.organizationId, orgId),
+            eq(inventoryItems.entityId, entityId),
+            sql`${inventoryItems.quantity} + ${signed}::numeric >= 0`
+          )
+        )
+        .returning();
+      if (!row) {
+        throw new ServiceError(
+          `Only ${stock.quantity} ${stock.unit} of ${current.name} left — nothing was recorded`,
+          400,
+          { amount: `Only ${stock.quantity} ${stock.unit} available` }
+        );
+      }
+      level = row;
+    }
+
+    // Adding to an existing check-out (same person) accumulates what's out.
+    const outBefore = current.checkedOutBy ? Number(current.checkedOutQuantity ?? 0) : 0;
+    await tx
+      .update(entities)
+      .set({
+        checkedOutBy: action === "checkout" ? actorId : null,
+        checkedOutAt: action === "checkout" ? new Date() : null,
+        checkedOutQuantity:
+          action === "checkout" && (raw || outBefore)
+            ? String(outBefore + Number(raw || 0))
+            : null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(entities.organizationId, orgId), eq(entities.id, entityId)));
+
+    if (level) {
+      await tx.insert(inventoryEvents).values({
+        organizationId: orgId,
+        entityId,
+        kind: action,
+        delta: raw ? (action === "checkout" ? `-${raw}` : raw) : "0",
+        quantityAfter: level.quantity,
+        unit: level.unit,
+        note: note ?? null,
+        actorId,
+      });
+    }
+
+    await logAudit(
+      {
+        orgId,
+        actorId,
+        action: `entity.${action}`,
+        targetKind: "entity",
+        targetId: entityId,
+        targetLabel: `${current.displayId} ${current.name}`,
+        diff:
+          note || raw
+            ? {
+                ...(raw && level ? { amount: `${raw} ${level.unit}`, remaining: `${level.quantity} ${level.unit}` } : {}),
+                ...(note ? { note } : {}),
+              }
+            : undefined,
+      },
+      tx
+    );
+    return level ? { quantity: level.quantity, unit: level.unit } : null;
   });
 }
 

@@ -20,6 +20,7 @@ import {
   describeNotification,
   emailAlarms,
   listNotifications,
+  notificationHref,
   syncStockAlerts,
 } from "@/lib/services/notifications";
 
@@ -53,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/inventory/use", label: t("nav.useStock") },
         { href: "/purchasing", label: t("nav.purchasing") },
         { href: "/biobank", label: t("nav.biobank") },
+        { href: "/results", label: t("nav.results") },
         { href: "/assistant", label: t("nav.assistant") },
       ],
     },
@@ -102,6 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/inventory/use">{t("nav.useStock")}</NavLink>
             <NavLink href="/purchasing">{t("nav.purchasing")}</NavLink>
             <NavLink href="/biobank">{t("nav.biobank")}</NavLink>
+            <NavLink href="/results">{t("nav.results")}</NavLink>
             <NavLink href="/assistant">{t("nav.assistant")}</NavLink>
           </div>
 
@@ -151,7 +154,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 id: n.id,
                 kind: n.kind,
                 message: describeNotification(n, t),
-                href: `/t/${n.typeSlug}/${n.displayId}`,
+                href: notificationHref(n),
                 read: n.read,
               }))}
             />

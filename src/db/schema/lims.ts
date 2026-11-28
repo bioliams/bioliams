@@ -103,6 +103,8 @@ export const entities = pgTable(
     /** Who has this off the shelf right now, if anyone. */
     checkedOutBy: text("checked_out_by").references(() => user.id),
     checkedOutAt: timestamp("checked_out_at"),
+    /** How much left the shelf with the check-out, in the stock unit; null if none. */
+    checkedOutQuantity: numeric("checked_out_quantity"),
     createdBy: text("created_by").references(() => user.id),
     deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -285,8 +287,9 @@ export const purchaseRequests = pgTable(
  * biobank works it through to a pickup.
  *
  * Statuses are deliberately the ones people say out loud: requested,
- * processing, ready (for pickup), collected — or declined by the biobank /
- * cancelled by the person who asked. `response` is the biobank's word back:
+ * approved (by management), processing, ready (for pickup), collected — or
+ * rejected by management / declined by the biobank / cancelled by the person
+ * who asked. `response` is the biobank's word back:
  * where to collect, or why not.
  */
 export const biobankRequests = pgTable(
@@ -298,13 +301,28 @@ export const biobankRequests = pgTable(
     details: text("details"),
     neededBy: timestamp("needed_by"),
     status: text("status", {
-      enum: ["requested", "processing", "ready", "collected", "declined", "cancelled"],
+      enum: [
+        "requested",
+        "approved",
+        "processing",
+        "ready",
+        "collected",
+        "rejected",
+        "declined",
+        "cancelled",
+      ],
     })
       .notNull()
       .default("requested"),
     response: text("response"),
+    /** Who the samples are for, as typed — often not the person entering it. */
+    requesterName: text("requester_name"),
     requestedBy: text("requested_by").references(() => user.id),
     handledBy: text("handled_by").references(() => user.id),
+    /** Management's decision: who approved or rejected it, when, and why. */
+    approvedBy: text("approved_by").references(() => user.id),
+    approvedAt: timestamp("approved_at"),
+    approvalNote: text("approval_note"),
     readyAt: timestamp("ready_at"),
     collectedAt: timestamp("collected_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -409,6 +427,15 @@ export const STOCK_ALERT_KINDS = ["expired", "expiring", "out_of_stock", "low_st
 export type StockAlertKind = (typeof STOCK_ALERT_KINDS)[number];
 
 /**
+ * Request notices: a new biobank request for whoever approves or works it, and
+ * news on a request for the person who asked. Unlike stock alarms these are
+ * addressed to one person, and resolve once acted on.
+ */
+export const REQUEST_NOTICE_KINDS = ["request_approval", "request_new", "request_update"] as const;
+export type RequestNoticeKind = (typeof REQUEST_NOTICE_KINDS)[number];
+export type NotificationKind = StockAlertKind | RequestNoticeKind;
+
+/**
  * A stock alarm: an item that has expired, is about to, or has run out.
  *
  * One row per occurrence. It opens when the condition starts and is resolved
@@ -420,10 +447,13 @@ export const notifications = pgTable(
   {
     id: id(),
     organizationId: orgId(),
-    entityId: text("entity_id")
-      .notNull()
-      .references(() => entities.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: STOCK_ALERT_KINDS }).notNull(),
+    /** The stock item, for stock alarms. */
+    entityId: text("entity_id").references(() => entities.id, { onDelete: "cascade" }),
+    /** The biobank request, for request notices. */
+    requestId: text("request_id").references(() => biobankRequests.id, { onDelete: "cascade" }),
+    /** Who it's for; null means everyone who can see the item (stock alarms). */
+    recipientId: text("recipient_id").references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: [...STOCK_ALERT_KINDS, ...REQUEST_NOTICE_KINDS] }).notNull(),
     /** What it said when it was raised — kept for the history once it resolves. */
     message: text("message").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -431,6 +461,7 @@ export const notifications = pgTable(
   },
   (t) => [
     index("notifications_org_idx").on(t.organizationId, t.createdAt),
+    index("notifications_recipient_idx").on(t.recipientId),
     // At most one open alarm of a kind per item, even if two requests evaluate at once.
     uniqueIndex("notifications_open_idx")
       .on(t.entityId, t.kind)
@@ -451,4 +482,70 @@ export const notificationReads = pgTable(
     readAt: timestamp("read_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.notificationId, t.userId] })]
+);
+
+/**
+ * Something a lab measures — glucose in mg/dL, haemoglobin in g/dL — defined
+ * once so every result for it carries the same name and unit.
+ *
+ * Archived rather than deleted: results already recorded against an analyte
+ * must keep meaning what they meant.
+ */
+export const analytes = pgTable(
+  "analytes",
+  {
+    id: id(),
+    organizationId: orgId(),
+    name: text("name").notNull(),
+    /** Short code people write on worksheets: GLU, HGB. */
+    code: text("code"),
+    unit: text("unit"),
+    /** Panel it belongs to, for grouping: Biochemistry, Hematology… */
+    category: text("category"),
+    /** Normal range, when there is one; results outside it are flagged. */
+    refLow: numeric("ref_low"),
+    refHigh: numeric("ref_high"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    archivedAt: timestamp("archived_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("analytes_org_idx").on(t.organizationId),
+    uniqueIndex("analytes_org_name_idx").on(t.organizationId, t.name),
+  ]
+);
+
+/**
+ * One measured value of one analyte on one record (usually a sample).
+ *
+ * The unit is copied at entry, so changing an analyte's unit later doesn't
+ * silently re-label numbers measured in the old one. Values stay text: lab
+ * results include "<0.5", "positive" and "haemolysed" as often as numbers.
+ */
+export const testResults = pgTable(
+  "test_results",
+  {
+    id: id(),
+    organizationId: orgId(),
+    entityId: text("entity_id")
+      .notNull()
+      .references(() => entities.id, { onDelete: "cascade" }),
+    analyteId: text("analyte_id")
+      .notNull()
+      .references(() => analytes.id, { onDelete: "cascade" }),
+    value: text("value").notNull(),
+    unit: text("unit"),
+    measuredAt: timestamp("measured_at"),
+    note: text("note"),
+    enteredBy: text("entered_by").references(() => user.id),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("test_results_entity_idx").on(t.entityId),
+    // One current value per analyte per sample; re-measuring replaces it, and
+    // the audit log keeps what it was.
+    uniqueIndex("test_results_entity_analyte_idx").on(t.entityId, t.analyteId),
+  ]
 );

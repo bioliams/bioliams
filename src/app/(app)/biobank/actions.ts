@@ -38,15 +38,20 @@ export async function setBiobankStatusAction(
     // service from the request itself — this only says which hats they wear.
     await setBiobankStatus(
       ctx.orgId,
-      { id: ctx.userId, canManage: can(ctx.role, "biobank:manage") },
+      {
+        id: ctx.userId,
+        canManage: can(ctx.role, "biobank:manage"),
+        canApprove: can(ctx.role, "biobank:approve"),
+      },
       id,
       status,
       response,
       take
     );
     revalidatePath("/biobank");
-    // Marking ready can take stock, so the stock pages are stale too.
-    if (status === "ready") {
+    revalidatePath("/notifications");
+    // Handing samples over takes stock, so the stock pages are stale too.
+    if (status === "ready" || status === "collected") {
       revalidatePath("/inventory");
       revalidatePath("/inventory/use");
       revalidatePath("/");

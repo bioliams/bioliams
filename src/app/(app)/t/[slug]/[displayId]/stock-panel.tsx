@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/date-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +29,7 @@ import { updateInventoryAction } from "@/app/(app)/inventory/actions";
 import { useT } from "@/i18n/client";
 import { kindLabel } from "@/i18n/labels";
 
-type Mode = "discard" | "return" | "transfer" | "settings" | null;
+type Mode = "discard" | "return" | "transfer" | "settings" | "checkout" | "checkin" | null;
 
 export interface StockInfo {
   quantity: string;
@@ -63,7 +64,13 @@ export function StockPanel({
   stock: StockInfo | null;
   locations: { id: string; name: string; kind: string }[];
   currentLocationId: string | null;
-  custody: { holderName: string | null; isMine: boolean; since: string | null };
+  custody: {
+    holderName: string | null;
+    isMine: boolean;
+    since: string | null;
+    /** How much left the shelf with the check-out, if any. */
+    quantity: string | null;
+  };
   canWrite: boolean;
   projects: { id: string; name: string }[];
   projectId: string | null;
@@ -126,6 +133,15 @@ export function StockPanel({
       );
     } else if (mode === "settings") {
       run(() => updateInventoryAction(entityId, settings), t("record.movements.settingsSaved"));
+    } else if (mode === "checkout" || mode === "checkin") {
+      run(
+        () => custodyAction(entityId, slug, displayId, mode, amount.trim() || null, note),
+        mode === "checkin"
+          ? amount.trim()
+            ? t("record.movements.checkedInAmount", { amount, unit: stock?.unit ?? "" })
+            : t("record.movements.checkedIn")
+          : t("record.movements.checkedOutToYou")
+      );
     } else if (mode === "transfer") {
       run(
         () => transferAction(entityId, slug, displayId, destination || null, note),
@@ -192,13 +208,19 @@ export function StockPanel({
                 variant="outline"
                 size="sm"
                 disabled={pending}
-                onClick={() =>
+                onClick={() => {
+                  // Stock-tracked records ask how much goes out or comes back;
+                  // anything else is a one-click custody change.
+                  if (stock) {
+                    setAmount(held ? (custody.quantity ? String(Number(custody.quantity)) : "") : "");
+                    setMode(held ? "checkin" : "checkout");
+                    return;
+                  }
                   run(
-                    () =>
-                      custodyAction(entityId, slug, displayId, held ? "checkin" : "checkout"),
+                    () => custodyAction(entityId, slug, displayId, held ? "checkin" : "checkout"),
                     held ? t("record.movements.checkedIn") : t("record.movements.checkedOutToYou")
-                  )
-                }
+                  );
+                }}
               >
                 {held ? t("record.movements.checkIn") : t("record.movements.checkOut")}
               </Button>
@@ -231,7 +253,11 @@ export function StockPanel({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode === "discard"
+              {mode === "checkout"
+                ? t("record.movements.checkOutTitle")
+                : mode === "checkin"
+                  ? t("record.movements.checkInTitle")
+                  : mode === "discard"
                 ? t("record.movements.discardTitle")
                 : mode === "return"
                   ? t("record.movements.returnTitle")
@@ -240,7 +266,13 @@ export function StockPanel({
                     : t("record.movements.moveTitle")}
             </DialogTitle>
             <DialogDescription>
-              {mode === "discard"
+              {mode === "checkout"
+                ? t("record.movements.checkOutDesc")
+                : mode === "checkin"
+                  ? custody.quantity
+                    ? t("record.movements.checkInDescOut", { amount: String(Number(custody.quantity)), unit: stock?.unit ?? "" })
+                    : t("record.movements.checkInDesc")
+                  : mode === "discard"
                 ? t("record.movements.discardDesc")
                 : mode === "return"
                   ? t("record.movements.returnDesc")
@@ -254,11 +286,10 @@ export function StockPanel({
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 space-y-1.5">
                 <Label htmlFor="stock-expires">{t("record.dialog.expiryDate")}</Label>
-                <Input
+                <DateInput
                   id="stock-expires"
-                  type="date"
                   value={settings.expiresAt}
-                  onChange={(e) => setSettings((s) => ({ ...s, expiresAt: e.target.value }))}
+                  onChange={(iso) => setSettings((s) => ({ ...s, expiresAt: iso }))}
                 />
               </div>
               <div className="space-y-1.5">
@@ -308,7 +339,13 @@ export function StockPanel({
           <div className="space-y-3">
             {mode !== "transfer" && (
               <div className="space-y-1.5">
-                <Label htmlFor="stock-amount">{t("record.movements.amount")}</Label>
+                <Label htmlFor="stock-amount">
+                  {mode === "checkout"
+                    ? t("record.movements.amountOut")
+                    : mode === "checkin"
+                      ? t("record.movements.amountBack")
+                      : t("record.movements.amount")}
+                </Label>
                 <div className="flex items-center gap-2">
                   <Input
                     id="stock-amount"

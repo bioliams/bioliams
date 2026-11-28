@@ -60,6 +60,7 @@ const en = {
     gridLabel: "Position in box",
     takenBy: "{label}, taken by {id}",
   },
+  recordStatus: "Record status",
   movements: {
     title: "Movements",
     checkedOut: "Checked out",
@@ -74,6 +75,10 @@ const en = {
     checkedIn: "Checked back in",
     checkedOutToYou: "Checked out to you",
     checkedInAmount: "Checked back in — {amount} {unit} back in stock",
+    use: "Use",
+    useTitle: "Use stock",
+    useDesc: "How much you used. It comes off the stock now and shows in the history with your name.",
+    used: "Used {amount} {unit}",
     checkOutTitle: "Check out",
     checkInTitle: "Check in",
     checkOutDesc:
@@ -217,6 +222,7 @@ const fa: typeof en = {
     gridLabel: "جایگاه در جعبه",
     takenBy: "{label}، اشغال‌شده توسط {id}",
   },
+  recordStatus: "وضعیت رکورد",
   movements: {
     title: "جابه‌جایی‌ها",
     checkedOut: "برداشته‌شده",
@@ -231,6 +237,10 @@ const fa: typeof en = {
     checkedIn: "بازگردانده شد",
     checkedOutToYou: "به نام شما برداشته شد",
     checkedInAmount: "بازگردانده شد — {amount} {unit} به موجودی برگشت",
+    use: "مصرف",
+    useTitle: "مصرف موجودی",
+    useDesc: "چه مقدار مصرف کردید. همین حالا از موجودی کسر می‌شود و با نام شما در تاریخچه ثبت می‌شود.",
+    used: "{amount} {unit} مصرف شد",
     checkOutTitle: "برداشتن",
     checkInTitle: "بازگرداندن",
     checkOutDesc:

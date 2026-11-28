@@ -41,7 +41,7 @@ describe("summariseAudit", () => {
         before: { data: { lot: "A12" } },
         after: { data: { lot: null } },
       })
-    ).toBe("lot: A12 → empty");
+    ).toBe("Lot: A12 → empty");
   });
 
   it("caps a long list of changes", () => {
@@ -88,6 +88,6 @@ describe("biobank summaries", () => {
         before: { status: "processing" },
         after: { status: "ready", note: "Front desk" },
       })
-    ).toBe("status: processing → ready · note: empty → Front desk");
+    ).toBe("Status: processing → ready · note: Front desk");
   });
 });

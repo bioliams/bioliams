@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { FieldDef } from "@/db/schema/lims";
 import { Button } from "@/components/ui/button";
+import { Pencil, Split, Trash2 } from "lucide-react";
 import { EntityDialog } from "@/components/entity-dialog";
 import { SplitDialog } from "./split-dialog";
 import { deleteEntityAction } from "@/app/(app)/t/[slug]/actions";
@@ -57,14 +58,22 @@ export function EntityDetailActions({
   }
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" onClick={() => setEditOpen(true)}>
+        <Pencil className="size-4" />
         {t("common.edit")}
       </Button>
       <Button variant="outline" onClick={() => setSplitOpen(true)}>
+        <Split className="size-4" />
         {t("record.actionsBar.split")}
       </Button>
-      <Button variant={confirming ? "destructive" : "outline"} onClick={handleDelete}>
+      {/* Set apart, and quiet until asked twice: deleting is the one you regret. */}
+      <Button
+        variant={confirming ? "destructive" : "ghost"}
+        className={confirming ? "ms-2" : "ms-2 text-muted-foreground hover:text-red-600"}
+        onClick={handleDelete}
+      >
+        <Trash2 className="size-4" />
         {confirming ? t("record.actionsBar.confirmDelete") : t("common.delete")}
       </Button>
       <EntityDialog

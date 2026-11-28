@@ -38,7 +38,7 @@ describe("jalali", () => {
       expect(j, iso).toEqual(intlJalali(d));
       expect(jalaliToIso(j.jy, j.jm, j.jd)).toBe(iso);
     }
-  });
+  }, 30_000); // ~25,000 days through Intl: slow, not wrong
 
   it("knows month lengths and leap Esfand", () => {
     expect(jalaliMonthLength(1405, 1)).toBe(31);

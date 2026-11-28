@@ -35,6 +35,7 @@ const en = {
     "BioLIMS needs a connection to show lab records. Nothing you did is lost — anything you recorded while connected is saved on the server.",
   offlineBack: "This page will work again as soon as you’re back on Wi-Fi.",
   codes: {
+    INVALID_USERNAME_OR_PASSWORD: "Wrong username or password — check both and try again",
     INVALID_EMAIL_OR_PASSWORD: "Wrong email or password",
     INVALID_EMAIL: "That email address doesn’t look right",
     INVALID_PASSWORD: "Wrong password",
@@ -88,6 +89,7 @@ const fa: typeof en = {
     "BioLIMS برای نمایش رکوردها به اتصال نیاز دارد. چیزی از دست نرفته — هر چه هنگام اتصال ثبت کرده‌اید روی سرور ذخیره شده است.",
   offlineBack: "به محض وصل شدن دوباره، این صفحه کار خواهد کرد.",
   codes: {
+    INVALID_USERNAME_OR_PASSWORD: "نام کاربری یا رمز عبور اشتباه است — هر دو را بررسی کنید و دوباره امتحان کنید",
     INVALID_EMAIL_OR_PASSWORD: "ایمیل یا رمز عبور اشتباه است",
     INVALID_EMAIL: "این آدرس ایمیل درست به نظر نمی‌رسد",
     INVALID_PASSWORD: "رمز عبور اشتباه است",

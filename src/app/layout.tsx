@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { deploymentAccentCss } from "@/lib/deployment";
 import { Geist, Geist_Mono, Vazirmatn } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
@@ -42,6 +43,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
+  const accent = deploymentAccentCss();
   return (
     <html
       lang={locale}
@@ -49,6 +51,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${vazirmatn.variable} h-full antialiased`}
     >
+      {accent && (
+        <head>
+          {/* The deployment's own colour, when it has one (DEPLOYMENT_ACCENT). */}
+          <style>{accent}</style>
+        </head>
+      )}
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <I18nProvider locale={locale}>

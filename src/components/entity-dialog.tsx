@@ -69,7 +69,8 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
   );
   const [data, setData] = useState<Record<string, unknown>>(entity?.data ?? {});
   const [quantity, setQuantity] = useState("0");
-  const [unit, setUnit] = useState("units");
+  // The unit people would write themselves: "units" reads oddly in Persian.
+  const [unit, setUnit] = useState(t.locale === "fa" ? "عدد" : "units");
   const [expiresAt, setExpiresAt] = useState("");
   const [minThreshold, setMinThreshold] = useState("");
   const [zeroPoint, setZeroPoint] = useState("0");
@@ -171,6 +172,16 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
             <Input id="entity-name" value={name} onChange={(e) => setName(e.target.value)} required />
             {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
           </div>
+
+          {type.fields.map((field) => (
+            <EntityFieldInput
+              key={field.key}
+              field={field}
+              value={data[field.key]}
+              error={errors[field.key]}
+              onChange={(value) => setData((prev) => ({ ...prev, [field.key]: value }))}
+            />
+          ))}
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -301,15 +312,6 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
             />
           )}
 
-          {type.fields.map((field) => (
-            <EntityFieldInput
-              key={field.key}
-              field={field}
-              value={data[field.key]}
-              error={errors[field.key]}
-              onChange={(value) => setData((prev) => ({ ...prev, [field.key]: value }))}
-            />
-          ))}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

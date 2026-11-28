@@ -30,3 +30,26 @@ export function deploymentFor(locale: Locale): Deployment | null {
     url: process.env.DEPLOYMENT_URL?.trim() || null,
   };
 }
+
+const HEX = /^#[0-9a-f]{3,8}$/i;
+
+/**
+ * The deployment's brand colour for buttons, links and highlights, as CSS
+ * that overrides the theme — or null to keep BioLIMS blue.
+ *
+ *   DEPLOYMENT_ACCENT        light mode; white text sits on it, so pick a
+ *                            shade dark enough to read (4.5:1 or better)
+ *   DEPLOYMENT_ACCENT_DARK   dark mode; dark text sits on it, so a lighter shade
+ */
+export function deploymentAccentCss(): string | null {
+  const light = process.env.DEPLOYMENT_ACCENT?.trim();
+  const dark = process.env.DEPLOYMENT_ACCENT_DARK?.trim() || light;
+  if (!light || !HEX.test(light) || !dark || !HEX.test(dark)) return null;
+  // The active sidebar item takes a soft tint of the same colour.
+  const tint = (c: string) =>
+    `--sidebar-accent:color-mix(in oklab,${c} 16%,transparent);--sidebar-accent-foreground:var(--foreground)`;
+  return (
+    `:root{--primary:${light};--sidebar-primary:${light};--ring:${light};${tint(light)}}` +
+    `.dark{--primary:${dark};--sidebar-primary:${dark};--ring:${dark};--primary-foreground:#1d2125;${tint(dark)}}`
+  );
+}

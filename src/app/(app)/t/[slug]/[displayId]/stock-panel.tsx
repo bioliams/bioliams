@@ -25,11 +25,11 @@ import {
 } from "./stock-actions";
 import { setEntityProjectAction } from "@/app/(app)/settings/projects/actions";
 
-import { updateInventoryAction } from "@/app/(app)/inventory/actions";
+import { consumeInventoryAction, updateInventoryAction } from "@/app/(app)/inventory/actions";
 import { useT } from "@/i18n/client";
 import { kindLabel } from "@/i18n/labels";
 
-type Mode = "discard" | "return" | "transfer" | "settings" | "checkout" | "checkin" | null;
+type Mode = "use" | "discard" | "return" | "transfer" | "settings" | "checkout" | "checkin" | null;
 
 export interface StockInfo {
   quantity: string;
@@ -121,7 +121,12 @@ export function StockPanel({
   }
 
   function submit() {
-    if (mode === "discard") {
+    if (mode === "use") {
+      run(
+        () => consumeInventoryAction([{ entityId, amount }]),
+        t("record.movements.used", { amount, unit: stock?.unit ?? "" })
+      );
+    } else if (mode === "discard") {
       run(
         () => discardStockAction(entityId, slug, displayId, amount, note),
         t("record.movements.discarded", { amount, unit: stock?.unit ?? "" })
@@ -204,6 +209,17 @@ export function StockPanel({
 
           {canWrite ? (
             <div className="flex flex-wrap gap-2">
+              {stock && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setAmount("1");
+                    setMode("use");
+                  }}
+                >
+                  {t("record.movements.use")}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -253,7 +269,9 @@ export function StockPanel({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode === "checkout"
+              {mode === "use"
+                ? t("record.movements.useTitle")
+                : mode === "checkout"
                 ? t("record.movements.checkOutTitle")
                 : mode === "checkin"
                   ? t("record.movements.checkInTitle")
@@ -266,7 +284,9 @@ export function StockPanel({
                     : t("record.movements.moveTitle")}
             </DialogTitle>
             <DialogDescription>
-              {mode === "checkout"
+              {mode === "use"
+                ? t("record.movements.useDesc")
+                : mode === "checkout"
                 ? t("record.movements.checkOutDesc")
                 : mode === "checkin"
                   ? custody.quantity
@@ -382,6 +402,7 @@ export function StockPanel({
               </div>
             )}
 
+            {mode !== "use" && (
             <div className="space-y-1.5">
               <Label htmlFor="stock-note">
                 {mode === "discard" ? t("record.movements.reason") : t("record.movements.noteOptional")}
@@ -397,6 +418,7 @@ export function StockPanel({
                 }
               />
             </div>
+            )}
           </div>
           )}
 

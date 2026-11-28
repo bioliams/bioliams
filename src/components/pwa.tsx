@@ -81,7 +81,13 @@ export function PwaProvider() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      if (process.env.NODE_ENV === "production") {
+        navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      } else {
+        // Dev builds reuse file names with new contents, so a cache-first worker
+        // would keep serving yesterday's code. Clear any left from a prod run.
+        navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+      }
     }
 
     const update = () => setOffline(!navigator.onLine);

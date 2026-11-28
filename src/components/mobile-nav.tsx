@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,14 +10,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
 import { dirOf } from "@/i18n/config";
+import { AppNav, type NavSection } from "@/components/app-nav";
 
-export interface NavSection {
-  label?: string;
-  links: { href: string; label: string; color?: string | null }[];
-}
+export type { NavSection };
 
 /**
  * The sidebar is desktop-only, which left phones with no way to move around the
@@ -27,7 +22,6 @@ export interface NavSection {
  */
 export function MobileNav({ sections }: { sections: NavSection[] }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
   const t = useT();
 
   return (
@@ -45,36 +39,9 @@ export function MobileNav({ sections }: { sections: NavSection[] }) {
             BioLIMS
           </SheetTitle>
         </SheetHeader>
-        <nav className="space-y-5 overflow-y-auto p-3 text-sm">
-          {sections.map((section, i) => (
-            <div key={i} className="space-y-1">
-              {section.label && (
-                <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  {section.label}
-                </p>
-              )}
-              {section.links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "block rounded-md px-3 py-2",
-                    pathname === link.href ? "bg-muted font-medium" : "hover:bg-muted"
-                  )}
-                >
-                  {link.color && (
-                    <span
-                      className="me-2 inline-block size-2 rounded-full align-middle"
-                      style={{ backgroundColor: link.color }}
-                    />
-                  )}
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
+        <div className="overflow-y-auto p-3">
+          <AppNav sections={sections} onNavigate={() => setOpen(false)} />
+        </div>
       </SheetContent>
     </Sheet>
   );

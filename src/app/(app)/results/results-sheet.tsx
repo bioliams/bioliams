@@ -112,17 +112,17 @@ export function ResultsSheet({
             <Button variant="outline" size="sm" asChild>
               <Link href="/results/analytes">{canDefine ? t("results.manageAnalytes") : t("results.analytes")}</Link>
             </Button>
-            <Button variant="outline" size="sm" disabled={pending || !typeSlug} onClick={() => download(true)}>
+            <Button variant="outline" size="sm" disabled={pending || !typeSlug || analytes.length === 0} onClick={() => download(true)}>
               <Download className="size-4" />
               {t("results.downloadTemplate")}
             </Button>
-            <Button variant="outline" size="sm" disabled={pending || !typeSlug} onClick={() => download(false)}>
+            <Button variant="outline" size="sm" disabled={pending || !typeSlug || analytes.length === 0} onClick={() => download(false)}>
               <Download className="size-4" />
               {t("results.downloadResults")}
             </Button>
             {canWrite && (
               <>
-                <Button size="sm" disabled={pending} onClick={() => fileRef.current?.click()}>
+                <Button size="sm" disabled={pending || analytes.length === 0} onClick={() => fileRef.current?.click()}>
                   <Upload className="size-4" />
                   {t("results.importExcel")}
                 </Button>

@@ -29,7 +29,11 @@ export function EntityFieldInput({ field, value, error, onChange }: Props) {
     <Label htmlFor={id}>
       {field.label}
       {field.required && <span className="ms-0.5 text-red-600">*</span>}
-      {field.unit && <span className="ms-1 text-xs text-muted-foreground">({field.unit})</span>}
+      {field.unit && (
+        <bdi dir="ltr" className="ms-1 text-xs text-muted-foreground">
+          ({field.unit})
+        </bdi>
+      )}
     </Label>
   );
 

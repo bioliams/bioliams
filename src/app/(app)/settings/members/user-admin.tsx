@@ -106,7 +106,7 @@ export function CreateUserForm({ roles }: { roles: RoleChoice[] }) {
                 autoComplete="off"
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                placeholder="s.ahmadi"
+                placeholder={t("settings.users.usernamePlaceholder")}
                 required
               />
               {errors.username && <p className="text-xs text-red-600">{errors.username}</p>}

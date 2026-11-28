@@ -6,8 +6,9 @@ import { organization } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { ScanLine } from "lucide-react";
 import { UserMenu } from "@/components/user-menu";
-import { NavLink } from "@/components/nav-link";
-import { MobileNav, type NavSection } from "@/components/mobile-nav";
+import { MobileNav } from "@/components/mobile-nav";
+import { AppNav, type NavSection } from "@/components/app-nav";
+import { can } from "@/lib/permissions";
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CommandPalette } from "@/components/command-palette";
@@ -49,37 +50,48 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const deployment = deploymentFor(t.locale);
 
+  // Grouped by what people come to do: the day's work first, the lab's
+  // structure next, then records, then admin — which only shows to those who
+  // can use it.
+  const adminLinks: NavSection["links"] = [
+    ...(can(ctx, "schema:write") ? [{ href: "/settings/types", label: t("nav.recordTypes"), icon: "types" as const }] : []),
+    { href: "/settings/members", label: t("nav.members"), icon: "members" as const },
+    ...(can(ctx, "members:manage") ? [{ href: "/settings/roles", label: t("nav.roles"), icon: "roles" as const }] : []),
+    { href: "/settings/projects", label: t("nav.projects"), icon: "projects" as const },
+    ...(can(ctx, "keys:manage") ? [{ href: "/settings/api-keys", label: t("nav.apiKeys"), icon: "apiKeys" as const }] : []),
+    ...(can(ctx, "schema:write") ? [{ href: "/settings/ai", label: t("nav.aiAssistant"), icon: "ai" as const }] : []),
+    { href: "/settings/audit", label: t("nav.auditLog"), icon: "audit" as const },
+  ];
   const navSections: NavSection[] = [
     {
       links: [
-        { href: "/", label: t("nav.dashboard") },
-        { href: "/notifications", label: t("nav.notifications") },
-        { href: "/scan", label: t("nav.scan") },
-        { href: "/locations", label: t("nav.storage") },
-        { href: "/inventory", label: t("nav.inventory") },
-        { href: "/inventory/use", label: t("nav.useStock") },
-        { href: "/purchasing", label: t("nav.purchasing") },
-        { href: "/biobank", label: t("nav.biobank") },
-        { href: "/results", label: t("nav.results") },
-        { href: "/assistant", label: t("nav.assistant") },
+        { href: "/", label: t("nav.dashboard"), icon: "dashboard" },
+        { href: "/notifications", label: t("nav.notifications"), icon: "notifications", badge: unread },
+        { href: "/scan", label: t("nav.scan"), icon: "scan" },
+      ],
+    },
+    {
+      label: t("nav.dailyWork"),
+      links: [
+        { href: "/inventory/use", label: t("nav.useStock"), icon: "useStock" },
+        { href: "/biobank", label: t("nav.biobank"), icon: "biobank" },
+        { href: "/results", label: t("nav.results"), icon: "results" },
+        { href: "/purchasing", label: t("nav.purchasing"), icon: "purchasing" },
+      ],
+    },
+    {
+      label: t("nav.labSection"),
+      links: [
+        { href: "/locations", label: t("nav.storage"), icon: "storage" },
+        { href: "/inventory", label: t("nav.inventory"), icon: "inventory", exact: true },
+        { href: "/assistant", label: t("nav.assistant"), icon: "assistant" },
       ],
     },
     {
       label: t("nav.registries"),
-      links: types.map((t) => ({ href: `/t/${t.slug}`, label: t.name, color: t.color })),
+      links: types.map((ty) => ({ href: `/t/${ty.slug}`, label: ty.name, color: ty.color })),
     },
-    {
-      label: t("nav.settings"),
-      links: [
-        { href: "/settings/types", label: t("nav.recordTypes") },
-        { href: "/settings/members", label: t("nav.members") },
-        { href: "/settings/roles", label: t("nav.roles") },
-        { href: "/settings/projects", label: t("nav.projects") },
-        { href: "/settings/api-keys", label: t("nav.apiKeys") },
-        { href: "/settings/ai", label: t("nav.aiAssistant") },
-        { href: "/settings/audit", label: t("nav.auditLog") },
-      ],
-    },
+    { label: t("nav.settings"), links: adminLinks },
   ];
 
   return (
@@ -92,60 +104,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             BioLIMS
           </Link>
         </div>
-        <nav className="flex-1 space-y-6 overflow-y-auto p-3 text-sm">
-          <div className="space-y-1">
-            <NavLink href="/">{t("nav.dashboard")}</NavLink>
-            <NavLink href="/notifications">
-              {t("nav.notifications")}
-              {unread > 0 && (
-                <span className="ms-2 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  {unread}
-                </span>
-              )}
-            </NavLink>
-            <NavLink href="/scan">{t("nav.scan")}</NavLink>
-            <NavLink href="/locations">{t("nav.storage")}</NavLink>
-            <NavLink href="/inventory" exact>
-              {t("nav.inventory")}
-            </NavLink>
-            <NavLink href="/inventory/use">{t("nav.useStock")}</NavLink>
-            <NavLink href="/purchasing">{t("nav.purchasing")}</NavLink>
-            <NavLink href="/biobank">{t("nav.biobank")}</NavLink>
-            <NavLink href="/results">{t("nav.results")}</NavLink>
-            <NavLink href="/assistant">{t("nav.assistant")}</NavLink>
-          </div>
-
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("nav.registries")}
-            </p>
-            {types.map((t) => (
-              <NavLink key={t.id} href={`/t/${t.slug}`}>
-                <span
-                  className="me-2 inline-block size-2 rounded-full align-middle"
-                  style={{ backgroundColor: t.color ?? "#64748b" }}
-                />
-                {t.name}
-              </NavLink>
-            ))}
-            {types.length === 0 && (
-              <p className="px-3 text-xs text-muted-foreground">{t("nav.noTypes")}</p>
-            )}
-          </div>
-
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("nav.settings")}
-            </p>
-            <NavLink href="/settings/types">{t("nav.recordTypes")}</NavLink>
-            <NavLink href="/settings/members">{t("nav.members")}</NavLink>
-            <NavLink href="/settings/roles">{t("nav.roles")}</NavLink>
-            <NavLink href="/settings/projects">{t("nav.projects")}</NavLink>
-            <NavLink href="/settings/api-keys">{t("nav.apiKeys")}</NavLink>
-            <NavLink href="/settings/ai">{t("nav.aiAssistant")}</NavLink>
-            <NavLink href="/settings/audit">{t("nav.auditLog")}</NavLink>
-          </div>
-        </nav>
+        <div className="flex-1 overflow-y-auto p-3">
+          <AppNav sections={navSections} />
+          {types.length === 0 && <p className="px-3 pt-2 text-xs text-muted-foreground">{t("nav.noTypes")}</p>}
+        </div>
         {deployment && <DeployedFor deployment={deployment} variant="sidebar" />}
       </aside>
 

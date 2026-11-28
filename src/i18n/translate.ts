@@ -15,6 +15,10 @@ export type MessageKey = Paths<Messages>;
 export type Vars = Record<string, string | number | null | undefined>;
 export type T = ((key: MessageKey, vars?: Vars) => string) & { locale: Locale };
 
+/** Unicode left-to-right isolate, and its closing pop. */
+const LRI = "\u2066";
+const PDI = "\u2069";
+
 /**
  * Build a translator over one locale's messages. `{name}` placeholders are
  * filled from `vars`; numbers are written in the locale's digits so Persian
@@ -35,6 +39,9 @@ export function createT(locale: Locale, messages: Messages): T {
     } else text = key;
 
     if (!vars) return text;
+    // In Persian an amount and a Latin unit ("50 mL") would be reordered by
+    // the right-to-left text around them; isolate the pair so it reads as one.
+    if (locale === "fa") text = text.replace(/\{(\w+)\} \{unit\}/g, `${LRI}{$1} {unit}${PDI}`);
     return text.replace(/\{(\w+)\}/g, (match, name: string) => {
       const v = vars[name];
       if (v === undefined || v === null) return match;

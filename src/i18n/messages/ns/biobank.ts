@@ -20,6 +20,7 @@ const en = {
     cancelled: "Cancel request",
   },
   reconsider: "Reconsider",
+  review: "Review →",
   awaitingYou: {
     one: "{count} request is waiting for your approval.",
     other: "{count} requests are waiting for your approval.",
@@ -124,6 +125,7 @@ const fa: typeof en = {
     cancelled: "لغو درخواست",
   },
   reconsider: "بررسی دوباره",
+  review: "بررسی ←",
   awaitingYou: {
     one: "{count} درخواست منتظر تأیید شماست.",
     other: "{count} درخواست منتظر تأیید شماست.",

@@ -1,5 +1,6 @@
 "use client";
 
+import { Amount } from "@/components/amount";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -218,7 +219,7 @@ function RequestTable({
                   )}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  {row.quantity} {row.unit}
+                  <Amount value={row.quantity} unit={row.unit} />
                   {row.estimatedCost && (
                     <span className="ms-2 text-xs text-muted-foreground">
                       ~{row.estimatedCost}

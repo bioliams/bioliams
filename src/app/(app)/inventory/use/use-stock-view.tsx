@@ -1,5 +1,6 @@
 "use client";
 
+import { Amount } from "@/components/amount";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -259,7 +260,7 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
             {usage.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-x-2 px-3 py-2">
                 <span className="font-medium tabular-nums">
-                  {tidy(e.delta)} {e.unit}
+                  <Amount value={tidy(e.delta)} unit={e.unit} />
                 </span>
                 <span className="text-muted-foreground">
                   {e.kind === "consume" ? t("inventory.use.usedOf") : t("inventory.use.adjustedOn")}

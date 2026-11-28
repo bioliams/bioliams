@@ -71,14 +71,19 @@ export function SignInForm({
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 overflow-hidden p-6">
+      {/* A soft glow of the accent colour, so the first screen feels like a place, not a form. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,color-mix(in_oklab,var(--primary)_16%,transparent),transparent_70%)]"
+      />
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand-mark.png" alt="" className="size-10" />
         <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
       </div>
       {deployment && <DeployedFor deployment={deployment} variant="sign-in" />}
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-sm shadow-lg shadow-black/5">
         <CardHeader>
           <CardTitle>{t("auth.signIn")}</CardTitle>
           <CardDescription>{t("auth.signInDesc")}</CardDescription>

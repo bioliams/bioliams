@@ -57,6 +57,7 @@ const en = {
   users: {
     addTitle: "Add a user",
     fullName: "Full name",
+    usernamePlaceholder: "e.g. s.ahmadi",
     passwordOptional: "Password (optional)",
     generated: "leave blank to generate one",
     create: "Create user",
@@ -262,6 +263,7 @@ const fa: typeof en = {
   users: {
     addTitle: "افزودن کاربر",
     fullName: "نام و نام خانوادگی",
+    usernamePlaceholder: "مثلاً s.ahmadi",
     passwordOptional: "رمز عبور (اختیاری)",
     generated: "برای ساخت خودکار خالی بگذارید",
     create: "ساخت کاربر",

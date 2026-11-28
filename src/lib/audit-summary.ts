@@ -46,7 +46,25 @@ function flatten(value: unknown): Record<string, unknown> {
   return out;
 }
 
-function changedFields(diff: Diff, t: T): string[] {
+/** The words a person knows a field by, for the keys a diff stores. */
+function builtInLabels(t: T): Record<string, string> {
+  return {
+    name: t("common.name"),
+    status: t("common.status"),
+    position: t("record.position.position"),
+    quantity: t("common.quantity"),
+    unit: t("common.unit"),
+    minimum: t("record.dialog.lowAt"),
+    minThreshold: t("record.dialog.lowAt"),
+    zeroPoint: t("record.dialog.zeroPoint"),
+    lot: t("common.lot"),
+    expires: t("record.dialog.expiryDate"),
+    expiresAt: t("record.dialog.expiryDate"),
+  };
+}
+
+function changedFields(diff: Diff, t: T, fieldLabels: Record<string, string> = {}): string[] {
+  const labels = { ...builtInLabels(t), ...fieldLabels };
   const before = flatten(diff?.before);
   const after = flatten(diff?.after);
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
@@ -55,7 +73,10 @@ function changedFields(diff: Diff, t: T): string[] {
     const a = before[key];
     const b = after[key];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
-    changes.push(`${key}: ${show(a, t)} ${t("audit.arrow")} ${show(b, t)}`);
+    const label = labels[key] ?? key;
+    changes.push(
+      a === undefined ? `${label}: ${show(b, t)}` : `${label}: ${show(a, t)} ${t("audit.arrow")} ${show(b, t)}`
+    );
   }
   return changes;
 }
@@ -67,7 +88,13 @@ function truncate(changes: string[], t: T): string {
   return rest > 0 ? `${shown} · ${t("audit.more", { count: rest })}` : shown;
 }
 
-export function summariseAudit(action: string, diff: Diff, t: T = englishT): string {
+export function summariseAudit(
+  action: string,
+  diff: Diff,
+  t: T = englishT,
+  /** A record type's own fields, key → label, so custom fields read by name. */
+  fieldLabels: Record<string, string> = {}
+): string {
   if (!diff) return "";
   const v = (value: unknown) => show(value, t);
 
@@ -105,7 +132,7 @@ export function summariseAudit(action: string, diff: Diff, t: T = englishT): str
     case "inventory.update": {
       const before = isRecord(diff.before) ? diff.before : {};
       const after = isRecord(diff.after) ? diff.after : {};
-      if (before.quantity === after.quantity) return truncate(changedFields(diff, t), t);
+      if (before.quantity === after.quantity) return truncate(changedFields(diff, t, fieldLabels), t);
       return t("audit.quantityChange", {
         from: `${v(before.quantity)} ${v(before.unit)}`,
         to: `${v(after.quantity)} ${v(after.unit)}`,
@@ -125,6 +152,6 @@ export function summariseAudit(action: string, diff: Diff, t: T = englishT): str
       return truncate(fields, t);
     }
     default:
-      return truncate(changedFields(diff, t), t);
+      return truncate(changedFields(diff, t, fieldLabels), t);
   }
 }

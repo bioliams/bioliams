@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Amount } from "@/components/amount";
 import { eq } from "drizzle-orm";
 import { notFoundOn404 } from "@/lib/not-found";
 import { db } from "@/db";
@@ -130,7 +131,7 @@ export default async function EntityDetailPage({
           </CardHeader>
           <CardContent>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              <Field label={t("common.status")}>
+              <Field label={t("record.recordStatus")}>
                 <Badge variant={entity.status === "active" ? "secondary" : "outline"}>
                   {statusLabel(t, entity.status)}
                 </Badge>
@@ -148,7 +149,7 @@ export default async function EntityDetailPage({
               {inventory && (
                 <>
                   <Field label={t("common.quantity")}>
-                    {inventory.quantity} {inventory.unit}
+                    <Amount value={inventory.quantity} unit={inventory.unit} />
                     {inventory.lot && (
                       <span className="ms-2 text-muted-foreground">
                         {t("record.lotInline", { lot: inventory.lot })}
@@ -166,7 +167,7 @@ export default async function EntityDetailPage({
                     )}
                   </Field>
                   <Field label={t("record.lowZero")}>
-                    {inventory.minThreshold ?? "—"} / {inventory.zeroPoint} {inventory.unit}
+                    <Amount value={`${inventory.minThreshold ?? "—"} / ${inventory.zeroPoint}`} unit={inventory.unit} />
                   </Field>
                 </>
               )}
@@ -283,6 +284,7 @@ export default async function EntityDetailPage({
           </CardContent>
         </Card>
 
+        {(analytes.length > 0 || results.length > 0) && (
         <ResultsPanel
           entity={{ id: entity.id, displayId: entity.displayId, name: entity.name }}
           path={`/t/${slug}/${entity.displayId}`}
@@ -306,6 +308,7 @@ export default async function EntityDetailPage({
             refHigh: analyte.refHigh,
           }))}
         />
+        )}
 
         <AttachmentsPanel
           entityId={entity.id}
@@ -328,7 +331,12 @@ export default async function EntityDetailPage({
             ) : (
               <ul className="space-y-2 text-sm">
                 {history.map(({ entry, actorName, actorImage }) => {
-                  const details = summariseAudit(entry.action, entry.diff, t);
+                  const details = summariseAudit(
+                    entry.action,
+                    entry.diff,
+                    t,
+                    Object.fromEntries(type.fields.map((f) => [f.key, f.label]))
+                  );
                   return (
                     <li key={entry.id} className="space-y-0.5">
                       <div className="flex justify-between gap-3">

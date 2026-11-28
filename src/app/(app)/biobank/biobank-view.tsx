@@ -1,5 +1,6 @@
 "use client";
 
+import { Amount } from "@/components/amount";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -154,9 +155,13 @@ export function BiobankView({
       />
 
       {awaiting > 0 && (
-        <p className="rounded-md border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-800 dark:text-sky-200">
-          {t("biobank.awaitingYou", { count: awaiting })}
-        </p>
+        <a
+          href={`#request-${requests.find((r) => r.status === "requested")?.id ?? ""}`}
+          className="flex items-center justify-between gap-3 rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-2.5 text-sm text-sky-800 transition-colors hover:bg-sky-500/15 dark:text-sky-200"
+        >
+          <span>{t("biobank.awaitingYou", { count: awaiting })}</span>
+          <span className="font-medium underline-offset-2 hover:underline">{t("biobank.review")}</span>
+        </a>
       )}
 
       <div className="flex items-center gap-1 text-sm" role="group" aria-label={t("biobank.whose")}>
@@ -287,7 +292,7 @@ function RequestCard({
           </Badge>
         </div>
 
-        {row.details && <p className="whitespace-pre-wrap text-sm">{row.details}</p>}
+        {row.details && <p dir="auto" className="whitespace-pre-wrap text-sm">{row.details}</p>}
 
         {row.items.length > 0 && (
           <ul className="space-y-1 rounded-md border bg-muted/30 p-2 text-sm">
@@ -325,7 +330,7 @@ function RequestCard({
               {row.approvedAt && ` · ${formatDate(row.approvedAt, t.locale)}`}
               {row.approvalNote ? ": " : ""}
             </span>
-            {row.approvalNote}
+            <bdi dir="auto">{row.approvalNote}</bdi>
           </p>
         )}
 
@@ -334,7 +339,7 @@ function RequestCard({
             <span className="text-xs font-medium text-muted-foreground">
               {row.handlerName ?? t("biobank.biobank")}:{" "}
             </span>
-            {row.response}
+            <bdi dir="auto">{row.response}</bdi>
           </p>
         )}
 
@@ -544,7 +549,7 @@ function MoveDialog({
               <ul>
                 {autoTaken.map((i) => (
                   <li key={i.id}>
-                    <span className="font-mono">{i.displayId}</span> {i.name} — {tidy(i.quantity!)} {i.stock?.unit}
+                    <span className="font-mono">{i.displayId}</span> {i.name} — <Amount value={tidy(i.quantity!)} unit={i.stock?.unit} />
                   </li>
                 ))}
               </ul>
@@ -649,7 +654,7 @@ function MoveDialog({
                         <span className="font-mono text-xs text-muted-foreground">{o.displayId}</span>
                         <span className="flex-1 truncate">{o.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          {tidy(o.quantity)} {o.unit}
+                          <Amount value={tidy(o.quantity)} unit={o.unit} />
                         </span>
                       </button>
                     </li>
@@ -961,7 +966,7 @@ function NewRequestDialog({
                                   empty ? "text-red-600 dark:text-red-400" : "text-muted-foreground"
                                 )}
                               >
-                                {tidy(o.quantity)} {o.unit}
+                                <Amount value={tidy(o.quantity)} unit={o.unit} />
                               </span>
                             </button>
                           </li>

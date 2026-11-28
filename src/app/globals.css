@@ -78,7 +78,7 @@
   --chart-3: #e56910; /* Orange 700 */
   --chart-4: #c9372c;
   --chart-5: #6e5dc6; /* Purple 700 */
-  --radius: 3px;
+  --radius: 6px; /* soft enough to feel calm, crisp enough for dense tables */
   --sidebar: #ffffff;
   --sidebar-foreground: #44546f;
   --sidebar-primary: #0c66e4;

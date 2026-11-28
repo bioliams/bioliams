@@ -40,7 +40,13 @@ describe("createT", () => {
 
   it("writes numbers in Persian digits but leaves strings alone", () => {
     expect(tFa("inventory.use.selected", { count: 3 })).toBe("۳ مورد انتخاب شده");
-    expect(tFa("dashboard.left", { quantity: "2.5", unit: "mL" })).toBe("2.5 mL باقی‌مانده");
+    // The amount and its unit are isolated left-to-right inside Persian text.
+    expect(tFa("dashboard.left", { quantity: "2.5", unit: "mL" })).toBe("\u20662.5 mL\u2069 باقی‌مانده");
+  });
+
+  it("keeps an amount with its unit in Persian, and leaves English alone", () => {
+    expect(tFa("dashboard.left", { quantity: "50", unit: "units" })).toContain("\u206650 units\u2069");
+    expect(tEn("dashboard.left", { quantity: "50", unit: "units" })).not.toContain("\u2066");
   });
 
   it("finds keys that contain dots", () => {
@@ -62,7 +68,7 @@ describe("translateServerMessage", () => {
   it("translates fixed and templated messages", () => {
     expect(translateServerMessage("Record not found", tFa)).toBe("رکورد پیدا نشد");
     expect(translateServerMessage("Only 2 mL of Taq left — nothing was recorded", tFa)).toBe(
-      "فقط 2 mL از Taq باقی مانده — چیزی ثبت نشد"
+      "فقط \u20662 mL\u2069 از Taq باقی مانده — چیزی ثبت نشد"
     );
     expect(translateServerMessage("A requested request can't become received", tFa)).toBe(
       "درخواست «درخواست‌شده» نمی‌تواند به «دریافت‌شده» تغییر کند"

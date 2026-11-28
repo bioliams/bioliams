@@ -16,6 +16,7 @@ import { getT } from "@/i18n/server";
 import { after } from "next/server";
 import { NotificationBell } from "@/components/notification-bell";
 import { DeployedFor } from "@/components/deployed-for";
+import { InstallAppButton } from "@/components/pwa";
 import { deploymentFor } from "@/lib/deployment";
 import {
   countUnread,
@@ -163,6 +164,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 read: n.read,
               }))}
             />
+            <InstallAppButton />
             <ThemeToggle />
             <Button variant="ghost" size="icon" asChild aria-label={t("nav.scan")}>
               <Link href="/scan">

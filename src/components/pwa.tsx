@@ -1,6 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { MonitorDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n/client";
+
+/** Chrome/Edge's install prompt, held until someone asks to install. */
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+// The browser fires `beforeinstallprompt` once, often before any button has
+// mounted, so it's caught here at module level and handed out on demand.
+let deferred: InstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); // keep it for our own button
+    deferred = e as InstallPromptEvent;
+    notify();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferred = null;
+    notify();
+  });
+}
+
+function useInstallPrompt() {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => deferred,
+    () => null
+  );
+}
+
+/**
+ * "Install app" in the header, whenever the browser can install BioLIMS as a
+ * desktop or home-screen app (Chrome and Edge on desktop and Android). Hidden
+ * once installed, and in browsers that don't offer it.
+ */
+export function InstallAppButton() {
+  const t = useT();
+  const prompt = useInstallPrompt();
+  if (!prompt) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="gap-1.5"
+      title={t("nav.installHint")}
+      onClick={async () => {
+        await prompt.prompt();
+        await prompt.userChoice;
+        deferred = null;
+        notify();
+      }}
+    >
+      <MonitorDown className="size-4" />
+      <span className="hidden sm:inline">{t("nav.install")}</span>
+    </Button>
+  );
+}
 
 /**
  * Registers the service worker and warns when the connection drops.
@@ -10,6 +76,7 @@ import { useEffect, useState } from "react";
  * rather than discover it later from a missing audit entry.
  */
 export function PwaProvider() {
+  const t = useT();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -34,8 +101,7 @@ export function PwaProvider() {
       role="status"
       className="sticky top-0 z-50 bg-destructive px-4 py-1.5 text-center text-xs font-medium text-white"
     >
-      Offline — you can read what&rsquo;s already loaded, but changes won&rsquo;t save until
-      you&rsquo;re back.
+      {t("nav.offline")}
     </div>
   );
 }

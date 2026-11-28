@@ -1,13 +1,21 @@
 import type { MetadataRoute } from "next";
+import { deploymentFor } from "@/lib/deployment";
+
+// Read at request time, so a deployment's name (set on the server, not at
+// build) reaches the installed app.
+export const dynamic = "force-dynamic";
 
 export default function manifest(): MetadataRoute.Manifest {
+  const deployment = deploymentFor("en");
   return {
-    name: "BioLIMS",
-    short_name: "BioLIMS",
+    id: "/",
+    name: deployment ? `BioLIMS · ${deployment.name}` : "BioLIMS",
+    short_name: deployment ? deployment.name : "BioLIMS",
     description: "Sample, reagent and freezer tracking for research labs",
     start_url: "/",
+    scope: "/",
+    // No orientation lock: installed on a desktop it's a resizable window.
     display: "standalone",
-    orientation: "portrait",
     background_color: "#ffffff",
     theme_color: "#0c66e4",
     icons: [

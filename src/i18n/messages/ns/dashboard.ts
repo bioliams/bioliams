@@ -29,6 +29,31 @@ const en = {
   noData: "No data yet.",
   welcome: "Welcome back, {name}",
   welcomeSub: "Here’s the lab today — what’s waiting on you, and how the stock and freezers look.",
+  setup: {
+    title: "Get your lab going",
+    progress: "{done} of {total} done",
+    hide: "Hide",
+    hideLabel: "Hide this checklist",
+    next: "Start",
+    steps: {
+      storage: {
+        title: "Set up your freezers",
+        hint: "Add freezers, racks and boxes, so every tube has an address.",
+      },
+      record: {
+        title: "Register your first item",
+        hint: "A reagent with its quantity, or a sample in its box.",
+      },
+      use: {
+        title: "Record using some stock",
+        hint: "Mark what an experiment used; low stock then warns you on its own.",
+      },
+      invite: {
+        title: "Invite a teammate",
+        hint: "The lab works best when everyone records what they take.",
+      },
+    },
+  },
   askBiobank: "Ask the biobank",
   records: "Records",
   waiting: {
@@ -91,6 +116,31 @@ const fa: typeof en = {
   noData: "هنوز داده‌ای وجود ندارد.",
   welcome: "خوش آمدید، {name}",
   welcomeSub: "امروز آزمایشگاه — آنچه منتظر شماست، و وضعیت موجودی و فریزرها.",
+  setup: {
+    title: "راه‌اندازی آزمایشگاه",
+    progress: "{done} از {total} انجام شد",
+    hide: "پنهان کن",
+    hideLabel: "پنهان کردن این فهرست",
+    next: "شروع",
+    steps: {
+      storage: {
+        title: "فریزرهایتان را تعریف کنید",
+        hint: "فریزر، رک و جعبه‌ها را اضافه کنید تا هر لوله نشانی داشته باشد.",
+      },
+      record: {
+        title: "اولین مورد را ثبت کنید",
+        hint: "یک معرف همراه با مقدارش، یا یک نمونه در جعبه‌اش.",
+      },
+      use: {
+        title: "یک مصرف موجودی ثبت کنید",
+        hint: "آنچه آزمایش مصرف کرد را علامت بزنید؛ از آن به بعد کمبود خودش هشدار می‌دهد.",
+      },
+      invite: {
+        title: "یک هم‌تیمی دعوت کنید",
+        hint: "آزمایشگاه وقتی خوب کار می‌کند که همه برداشت‌هایشان را ثبت کنند.",
+      },
+    },
+  },
   askBiobank: "درخواست از بیوبانک",
   records: "رکوردها",
   waiting: {

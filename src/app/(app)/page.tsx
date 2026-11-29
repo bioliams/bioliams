@@ -15,7 +15,9 @@ import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { labOverview } from "@/lib/services/overview";
 import { can } from "@/lib/permissions";
-import { Count, Freezers, StockHealth, WaitingOnYou, Welcome } from "./dashboard-parts";
+import { Count, Freezers, SetupChecklist, StockHealth, WaitingOnYou, Welcome } from "./dashboard-parts";
+import { cookies } from "next/headers";
+import { SETUP_HIDDEN_COOKIE, setupProgress } from "@/lib/services/setup";
 import { ActorChip } from "@/components/actor-chip";
 import { BarChart, DualBarChart, HBarList } from "@/components/charts";
 import { fillWeeks } from "@/lib/weeks";
@@ -33,13 +35,18 @@ export default async function DashboardPage() {
   const ctx = await requireOrg();
   const t = await getT();
 
-  const [counts, recent, overview] = await Promise.all([
+  // The checklist is for whoever sets the lab up; it goes once it's done or hidden.
+  const showSetup =
+    can(ctx, "members:manage") && (await cookies()).get(SETUP_HIDDEN_COOKIE)?.value !== "1";
+
+  const [counts, recent, overview, setup] = await Promise.all([
     getTypeCounts(ctx.orgId),
     listAudit(ctx.orgId, { limit: 10 }),
     labOverview(ctx.orgId, ctx.userId, {
       approve: can(ctx, "biobank:approve"),
       prepare: can(ctx, "biobank:manage"),
     }),
+    showSetup ? setupProgress(ctx.orgId) : null,
   ]);
 
   const [regs, flow, topItems, byMember, totals] = await Promise.all([
@@ -64,6 +71,8 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <Welcome name={ctx.userName} />
+
+      {setup && setup.some((s) => !s.done) && <SetupChecklist steps={setup} />}
 
       <WaitingOnYou waiting={overview.waiting} />
 

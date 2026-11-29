@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CalendarClock,
+  Check,
   CheckCheck,
   FlaskConical,
   HandHelping,
@@ -21,6 +22,8 @@ import { InventoryEmpty, type StockType } from "@/components/inventory-empty";
 import { Amount } from "@/components/amount";
 import { cn } from "@/lib/utils";
 import type { FreezerSummary } from "@/lib/services/overview";
+import type { SetupStep } from "@/lib/services/setup";
+import { SetupHideButton } from "./setup-hide-button";
 
 /** The band at the top: who you are, what day it is, and the three things people come to do. */
 export async function Welcome({ name }: { name: string }) {
@@ -84,6 +87,96 @@ export async function Welcome({ name }: { name: string }) {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Getting started: the first four things a lab does, each ticked off by what's
+ * in the database. The next one stands out and has the button; the rest are
+ * still a click away, in any order.
+ */
+export async function SetupChecklist({ steps }: { steps: SetupStep[] }) {
+  const t = await getT();
+  const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done)?.key;
+  return (
+    <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <h2 className="text-lg font-semibold tracking-tight">{t("dashboard.setup.title")}</h2>
+          <div className="flex items-center gap-3">
+            <div
+              className="h-1.5 w-40 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={done}
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-primary to-[var(--brand-2)] transition-[width] duration-700 rtl:bg-gradient-to-l"
+                style={{ width: `${(done / steps.length) * 100}%` }}
+              />
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {t("dashboard.setup.progress", { done, total: steps.length })}
+            </span>
+          </div>
+        </div>
+        <SetupHideButton />
+      </div>
+
+      <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {steps.map((step, i) => {
+          const isNext = step.key === next;
+          return (
+            <li key={step.key}>
+              <Link
+                href={step.href}
+                className={cn(
+                  "lift group flex h-full flex-col gap-3 rounded-xl border p-4",
+                  isNext && "border-primary/50 bg-primary/[0.06] ring-1 ring-primary/20",
+                  step.done && "bg-muted/30"
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                      step.done
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        : isNext
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {step.done ? <Check className="size-4" aria-hidden /> : t.num(i + 1)}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-sm font-medium",
+                      step.done && "text-muted-foreground line-through decoration-muted-foreground/40"
+                    )}
+                  >
+                    {t(`dashboard.setup.steps.${step.key}.title`)}
+                  </span>
+                </div>
+                {!step.done && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t(`dashboard.setup.steps.${step.key}.hint`)}
+                  </p>
+                )}
+                {isNext && (
+                  <span className="mt-auto inline-flex items-center gap-1 self-start rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">
+                    {t("dashboard.setup.next")}
+                    <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

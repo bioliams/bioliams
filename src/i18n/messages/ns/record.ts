@@ -58,6 +58,7 @@ const en = {
     moreDetailsCount: { one: "{count} optional field", other: "{count} optional fields" },
     saveAndNext: "Save and add another",
     savedNext: "Registered {id} — ready for the next one",
+    nextShortcut: "Ctrl+Enter: save and add another",
   },
   position: {
     loadFailed: "Couldn’t load the grid: {message}",
@@ -228,6 +229,7 @@ const fa: typeof en = {
     moreDetailsCount: { one: "{count} فیلد اختیاری", other: "{count} فیلد اختیاری" },
     saveAndNext: "ثبت و بعدی",
     savedNext: "{id} ثبت شد — آمادهٔ مورد بعدی",
+    nextShortcut: "Ctrl+Enter: ثبت و بعدی",
   },
   position: {
     loadFailed: "بارگذاری جدول ممکن نشد: {message}",

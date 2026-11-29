@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { kindLabel, statusLabel } from "@/i18n/labels";
 
 const NO_LOCATION = "__none__";
+const DETAILS_KEY = "biolims:register-details";
 
 interface EntityDialogProps {
   open: boolean;
@@ -84,8 +85,21 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
   const [aliquots, setAliquots] = useState<AliquotDraft[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
-  // Optional fields wait behind "More details"; editing shows everything.
-  const [detailsOpen, setDetailsOpen] = useState(editing);
+  // Optional fields wait behind "More details" on phones. On a desktop there's
+  // room for everything, so it starts open; whatever the person last chose sticks.
+  // (The dialog only mounts after a click, so reading the browser here is safe.)
+  const [detailsOpen, setDetailsOpenState] = useState(() => {
+    if (editing) return true;
+    const saved = window.localStorage.getItem(DETAILS_KEY);
+    if (saved !== null) return saved === "open";
+    return window.matchMedia("(min-width: 1024px)").matches;
+  });
+  const setDetailsOpen = (next: boolean | ((open: boolean) => boolean)) =>
+    setDetailsOpenState((open) => {
+      const value = typeof next === "function" ? next(open) : next;
+      window.localStorage.setItem(DETAILS_KEY, value ? "open" : "closed");
+      return value;
+    });
   // Bumped after saving so the box grid re-reads which wells are taken.
   const [occupancyKey, setOccupancyKey] = useState(0);
   const keepGoing = useRef(false);
@@ -243,7 +257,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* A full screen on phones, so the form isn't a scrolling box inside a page. */}
-      <DialogContent className="overflow-y-auto sm:max-h-[85vh] sm:max-w-lg max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none">
+      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-2xl lg:max-w-3xl max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none">
         <DialogHeader>
           <DialogTitle>
             {editing
@@ -253,9 +267,20 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
           <DialogDescription>{t("record.dialog.requiredHint")}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="flex flex-1 flex-col gap-6">
-          <Section title={t("record.dialog.sectionWhat")}>
-            <div className="space-y-2">
+        <form
+          onSubmit={onSubmit}
+          onKeyDown={(e) => {
+            // Ctrl+Enter (⌘+Enter on a Mac): save and start the next one.
+            if (!editing && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              keepGoing.current = true;
+              e.currentTarget.requestSubmit();
+            }
+          }}
+          className="flex flex-1 flex-col gap-6"
+        >
+          <Section title={t("record.dialog.sectionWhat")} columns>
+            <div className={cn("space-y-2", requiredFields.length === 0 && "sm:col-span-2")}>
               <Label htmlFor="entity-name">
                 {t("common.name")}<span className="ms-0.5 text-red-600">*</span>
               </Label>
@@ -321,7 +346,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
 
           {stockExtras && (
             <Section title={t("record.dialog.sectionStock")}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="entity-qty">{t("common.quantity")}</Label>
                   <Input
@@ -337,11 +362,11 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                   <Label htmlFor="entity-unit">{t("common.unit")}</Label>
                   <Input id="entity-unit" value={unit} onChange={(e) => setUnit(e.target.value)} />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="entity-expires">{t("record.dialog.expiryDate")}</Label>
-                <DateInput id="entity-expires" value={expiresAt} onChange={setExpiresAt} />
-                {errors.expiresAt && <p className="text-xs text-red-600">{errors.expiresAt}</p>}
+                <div className="col-span-2 space-y-2 sm:col-span-1">
+                  <Label htmlFor="entity-expires">{t("record.dialog.expiryDate")}</Label>
+                  <DateInput id="entity-expires" value={expiresAt} onChange={setExpiresAt} />
+                  {errors.expiresAt && <p className="text-xs text-red-600">{errors.expiresAt}</p>}
+                </div>
               </div>
             </Section>
           )}
@@ -364,12 +389,12 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
               />
             </button>
             {detailsOpen && (
-              <div className="space-y-4 border-t px-4 py-4">
+              <div className="grid gap-4 border-t px-4 py-4 sm:grid-cols-2">
                 {optionalFields.map(fieldInput)}
                 {statusField}
                 {stockExtras && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="col-span-2 space-y-2">
+                  <div className="grid grid-cols-2 gap-4 sm:col-span-2 sm:grid-cols-3">
+                    <div className="col-span-2 space-y-2 sm:col-span-1">
                       <Label htmlFor="entity-lot">{t("common.lot")}</Label>
                       <Input id="entity-lot" value={lot} onChange={(e) => setLot(e.target.value)} />
                     </div>
@@ -403,6 +428,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                   </div>
                 )}
                 {!editing && (
+                  <div className="sm:col-span-2">
                   <AliquotRows
                     value={aliquots}
                     onChange={setAliquots}
@@ -415,12 +441,18 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                     }}
                     error={errors.aliquots}
                   />
+                  </div>
                 )}
               </div>
             )}
           </section>
 
-          <DialogFooter className="mt-auto flex-row flex-wrap justify-end">
+          <DialogFooter className="-bottom-4 mt-auto flex-row flex-wrap items-center justify-end">
+            {!editing && (
+              <span className="me-auto hidden text-xs text-muted-foreground lg:inline">
+                {t("record.dialog.nextShortcut")}
+              </span>
+            )}
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
@@ -449,11 +481,20 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
 }
 
 /** A titled group of fields: what it is, where it lives, how much there is. */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  columns = false,
+  children,
+}: {
+  title: string;
+  /** Lay the fields out two to a row from tablet width up. */
+  columns?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <section className="space-y-4">
       <h3 className="text-sm font-semibold text-foreground/80">{title}</h3>
-      {children}
+      <div className={cn("grid gap-4", columns && "sm:grid-cols-2")}>{children}</div>
     </section>
   );
 }

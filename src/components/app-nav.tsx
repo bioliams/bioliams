@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
@@ -21,6 +21,7 @@ import {
   Users,
   Warehouse,
   FolderKanban,
+  Loader2Icon,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -60,6 +61,11 @@ export interface NavItem {
   exact?: boolean;
   /** Light up on everything under this path instead of under `href`. */
   match?: string;
+  /**
+   * Fetch the whole page ahead of time, so a click draws it at once. Off for
+   * pages whose numbers must be current to the second (stock levels).
+   */
+  prefetch?: boolean;
 }
 
 export interface NavSection {
@@ -70,6 +76,13 @@ export interface NavSection {
 function isActive(pathname: string, item: NavItem) {
   if (item.match) return pathname.startsWith(item.match);
   return item.href === "/" || item.exact ? pathname === item.href : pathname.startsWith(item.href);
+}
+
+/** A small spinner on the link you clicked, while its page is on the way. */
+function NavPending() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return <Loader2Icon className="size-3.5 shrink-0 animate-spin text-primary" aria-hidden />;
 }
 
 /** The app's navigation, grouped: same list on desktop and in the phone menu. */
@@ -91,6 +104,7 @@ export function AppNav({ sections, onNavigate }: { sections: NavSection[]; onNav
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.prefetch ? true : undefined}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
@@ -116,6 +130,7 @@ export function AppNav({ sections, onNavigate }: { sections: NavSection[]; onNav
                   />
                 )}
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <NavPending />
                 {item.badge ? (
                   <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums">
                     {item.badge > 99 ? "99+" : item.badge}

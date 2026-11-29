@@ -199,6 +199,11 @@ p { text-wrap: pretty; }
 .page-enter > * {
   animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+/* Only when the app opens: after the first click, pages swap without moving. */
+html[data-navigated] .page-enter > * { animation: none; }
+/* The navigation bar: quick at first, then creeping, never quite finishing. */
+.nav-progress { animation: nav-progress 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards; }
+@keyframes nav-progress { from { width: 0; } 10% { width: 35%; } to { width: 90%; } }
 .page-enter > *:nth-child(2) { animation-delay: 40ms; }
 .page-enter > *:nth-child(3) { animation-delay: 80ms; }
 .page-enter > *:nth-child(4) { animation-delay: 120ms; }

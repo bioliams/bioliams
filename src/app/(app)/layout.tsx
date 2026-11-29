@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { NavProgress } from "@/components/nav-progress";
 import { requireOrg } from "@/lib/tenant";
 import { listEntityTypes } from "@/lib/services/entities";
 import { db } from "@/db";
@@ -55,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Grouped by what people come to do: the day's work first, the lab's
   // structure next, then records, then settings.
-  const navSections: NavSection[] = [
+  const sections: NavSection[] = [
     {
       links: [
         { href: "/", label: t("nav.dashboard"), icon: "dashboard" },
@@ -96,6 +98,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ],
     },
   ];
+  // Sidebar pages are fetched ahead of time so a click draws them at once
+  // (and kept a minute; any save clears them). Stock levels are the exception:
+  // those should be current to the second, so they load when clicked.
+  const LIVE = new Set(["/inventory", "/inventory/use"]);
+  const navSections = sections.map((section) => ({
+    ...section,
+    links: section.links.map((link) => ({ ...link, prefetch: !LIVE.has(link.href) })),
+  }));
 
   return (
     <div className="flex min-h-screen">
@@ -177,6 +187,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <UserMenu name={ctx.userName} role={myRole} image={ctx.userImage} />
           </div>
         </header>
+        <Suspense>
+          <NavProgress />
+        </Suspense>
         <OfflineStatus userId={ctx.userId} />
         <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
           <OfflineProvider userId={ctx.userId}>

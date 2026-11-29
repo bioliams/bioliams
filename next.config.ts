@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Keep pages people just saw in the browser for a moment, so Back and
+    // hopping between recent pages draw at once instead of asking the server
+    // again. Saving anything clears this, so your own changes always show;
+    // other people's show within the minute.
+    staleTimes: {
+      dynamic: 30,
+      // Pages fetched ahead of time (prefetch={true} sidebar links).
+      static: 60,
+    },
+  },
   // Standalone output is for the Docker image only; Vercel builds its own bundle.
   ...(process.env.DOCKER_BUILD === "1" ? { output: "standalone" as const } : {}),
   async headers() {

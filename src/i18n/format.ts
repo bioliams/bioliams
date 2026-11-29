@@ -1,4 +1,4 @@
-import { intlTag, type Locale } from "./config";
+import { intlTag, timeZoneOf, type Locale } from "./config";
 
 /** A date and time in the reader's calendar: Gregorian for English, Solar Hijri for Persian. */
 export function formatDateTime(d: Date | string | null | undefined, locale: Locale) {
@@ -6,12 +6,15 @@ export function formatDateTime(d: Date | string | null | undefined, locale: Loca
   return new Intl.DateTimeFormat(intlTag(locale), {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: timeZoneOf(locale),
   }).format(new Date(d));
 }
 
 export function formatDate(d: Date | string | null | undefined, locale: Locale) {
   if (!d) return "";
-  return new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium" }).format(new Date(d));
+  return new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium", timeZone: timeZoneOf(locale) }).format(
+    new Date(d)
+  );
 }
 
 /** Short relative time — "3 hours ago" / "۳ ساعت پیش". */

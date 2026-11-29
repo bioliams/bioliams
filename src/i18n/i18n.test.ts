@@ -90,3 +90,17 @@ describe("stock alarms in Persian", () => {
     expect(alert.message).toBe("موجودی Taq تمام شده است");
   });
 });
+
+describe("time zone", () => {
+  it("shows Persian readers Tehran time, not the server's UTC", async () => {
+    const { formatDateTime } = await import("./format");
+    // 10:30 UTC is 14:00 in Tehran (UTC+3:30, no daylight saving).
+    expect(formatDateTime("2026-11-29T10:30:00Z", "fa")).toContain("۱۴:۰۰");
+  });
+
+  it("puts a late-evening UTC time on the next Tehran day", async () => {
+    const { formatDate } = await import("./format");
+    // 22:00 UTC on 29 Nov is 01:30 on 30 Nov in Tehran: ۹ آذر.
+    expect(formatDate("2026-11-29T22:00:00Z", "fa")).toContain("۹ آذر");
+  });
+});

@@ -15,7 +15,7 @@ import {
   TimerOff,
 } from "lucide-react";
 import { getT } from "@/i18n/server";
-import { intlTag } from "@/i18n/config";
+import { intlTag, timeZoneOf } from "@/i18n/config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { InventoryEmpty, type StockType } from "@/components/inventory-empty";
@@ -33,7 +33,7 @@ export async function Welcome({ name }: { name: string }) {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: t.locale === "fa" ? "Asia/Tehran" : undefined,
+    timeZone: timeZoneOf(t.locale),
   });
   // ICU's long Persian pattern comes out as "۱۴۰۵ آذر ۸, یکشنبه"; put the
   // parts in the order people write them: "یکشنبه، ۸ آذر ۱۴۰۵".

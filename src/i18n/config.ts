@@ -21,3 +21,13 @@ export function dirOf(locale: Locale): "ltr" | "rtl" {
 export function intlTag(locale: Locale) {
   return locale === "fa" ? "fa-IR" : "en-GB";
 }
+
+/**
+ * The clock times are shown on. The server runs on UTC, so without this a
+ * Persian reader sees "10:30" for something done at 14:00 Tehran time. Fixed
+ * per language (rather than the browser's) so the server render and the
+ * browser agree. English keeps the runtime's zone, as before.
+ */
+export function timeZoneOf(locale: Locale): string | undefined {
+  return locale === "fa" ? "Asia/Tehran" : undefined;
+}

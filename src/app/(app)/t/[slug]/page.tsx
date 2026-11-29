@@ -19,10 +19,12 @@ export default async function RegistryPage({
     sort?: string;
     dir?: string;
     page?: string;
+    /** `?new=1` opens the register form straight away — for links from empty states. */
+    new?: string;
   }>;
 }) {
   const { slug } = await params;
-  const { q, status, locationId, sort, dir, page } = await searchParams;
+  const { q, status, locationId, sort, dir, page, new: openNew } = await searchParams;
   const ctx = await requireOrg();
 
   const pageNumber = Math.max(1, Number(page) || 1);
@@ -84,6 +86,7 @@ export default async function RegistryPage({
         dir: direction,
       }}
       canWrite={can(ctx, "records:write")}
+      openNew={openNew === "1"}
     />
   );
 }

@@ -95,9 +95,9 @@ export function SignInForm({
         <div className="relative flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-xl bg-white/95 shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand-mark.png" alt="" className="size-7" />
+            <img src={deployment?.icon ?? "/brand-mark.png"} alt="" className="size-7 object-contain" />
           </span>
-          <span className="text-xl font-semibold tracking-tight">BioLIMS</span>
+          <span dir="auto" className="text-xl font-semibold tracking-tight">{deployment?.name ?? "BioLIMS"}</span>
         </div>
         <div className="relative max-w-md space-y-6">
           <h1 className="text-4xl font-semibold leading-tight tracking-tight text-white">{t("auth.heroTitle")}</h1>
@@ -132,13 +132,17 @@ export function SignInForm({
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_70%)]"
         />
+        {/* On a phone the brand panel is gone: the deployment's own logo stands in. */}
         <div className="flex flex-col items-center gap-4 lg:hidden">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand-mark.png" alt="" className="size-10" />
-            <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
-          </div>
-          {deployment && <DeployedFor deployment={deployment} variant="sign-in" />}
+          {deployment ? (
+            <DeployedFor deployment={deployment} variant="sign-in" />
+          ) : (
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand-mark.png" alt="" className="size-10" />
+              <span className="text-2xl font-semibold tracking-tight">BioLIMS</span>
+            </div>
+          )}
         </div>
         <div className="w-full max-w-sm space-y-7">
           <div className="space-y-1.5">

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { EmptyState } from "@/components/empty-state";
+import { InventoryEmpty } from "@/components/inventory-empty";
+import { listEntityTypes } from "@/lib/services/entities";
 import { requireOrg } from "@/lib/tenant";
 import { can } from "@/lib/permissions";
 import { listInventory } from "@/lib/services/inventory";
@@ -21,7 +22,8 @@ import { getT } from "@/i18n/server";
 export default async function InventoryPage() {
   const ctx = await requireOrg();
   const t = await getT();
-  const rows = await listInventory(ctx.orgId);
+  const [rows, types] = await Promise.all([listInventory(ctx.orgId), listEntityTypes(ctx.orgId)]);
+  const stockTypes = types.filter((ty) => ty.isInventory).map(({ name, slug }) => ({ name, slug }));
   const readOnly = !can(ctx, "records:write");
   const undated = rows.filter((r) => !r.item.expiresAt).length;
 
@@ -112,7 +114,7 @@ export default async function InventoryPage() {
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="p-0">
-                  <EmptyState art="flask" title={t("inventory.empty")} />
+                  <InventoryEmpty types={stockTypes} canWrite={!readOnly} />
                 </TableCell>
               </TableRow>
             )}

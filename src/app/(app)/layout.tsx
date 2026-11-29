@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button";
 import { getT } from "@/i18n/server";
 import { after } from "next/server";
 import { NotificationBell } from "@/components/notification-bell";
-import { DeployedFor } from "@/components/deployed-for";
 import { InstallAppButton } from "@/components/pwa";
 import { OfflineStatus } from "@/components/offline-status";
 import { OfflineProvider } from "@/lib/offline-actions";
@@ -101,16 +100,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground md:flex print:hidden">
-        {/* Brand lockup: the mark in a tile, the name, and whose lab this is. */}
+        {/* Brand lockup: the mark in a tile, the name, and whose lab this is.
+            An install run for someone wears their mark and name here, so the
+            app reads as theirs rather than as BioLIMS with a logo at the foot. */}
         <div className="px-4 pb-3 pt-5">
           <Link href="/" className="group flex items-center gap-3">
             <span className="flex size-10 items-center justify-center rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-border/70 transition-transform group-hover:-rotate-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand-mark.png" alt="" className="size-6" />
+              <img src={deployment?.icon ?? "/brand-mark.png"} alt="" className="size-6 object-contain" />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block text-[15px] font-semibold tracking-tight text-foreground">BioLIMS</span>
-              <span className="block truncate text-xs text-muted-foreground">{org?.name ?? t("nav.lab")}</span>
+              <span dir="auto" className="block truncate text-[15px] font-semibold tracking-tight text-foreground">
+                {deployment?.name ?? "BioLIMS"}
+              </span>
+              <span dir="auto" className="block truncate text-xs text-muted-foreground">
+                {deployment && (!org?.name || org.name === deployment.name)
+                  ? t("nav.labManagement")
+                  : (org?.name ?? t("nav.lab"))}
+              </span>
             </span>
           </Link>
         </div>
@@ -118,7 +125,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <AppNav sections={navSections} />
           {types.length === 0 && <p className="px-3 pt-2 text-xs text-muted-foreground">{t("nav.noTypes")}</p>}
         </div>
-        {deployment && <DeployedFor deployment={deployment} variant="sidebar" />}
         <div className="border-t border-sidebar-border p-3">
           <div className="flex items-center gap-3 rounded-xl px-2 py-2">
             <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-[var(--brand-2)] text-xs font-semibold text-white">

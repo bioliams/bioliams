@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { DialogLoading } from "@/components/dialog-loading";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { FieldDef } from "@/db/schema/lims";
@@ -11,8 +12,8 @@ import { deleteEntityAction } from "@/app/(app)/t/[slug]/actions";
 import { useT } from "@/i18n/client";
 
 // Edit and split forms load after the page, not with it (see the effect below).
-const EntityDialog = dynamic(() => import("@/components/entity-dialog").then((m) => m.EntityDialog));
-const SplitDialog = dynamic(() => import("./split-dialog").then((m) => m.SplitDialog));
+const EntityDialog = dynamic(() => import("@/components/entity-dialog").then((m) => m.EntityDialog), { loading: DialogLoading });
+const SplitDialog = dynamic(() => import("./split-dialog").then((m) => m.SplitDialog), { loading: DialogLoading });
 
 export function EntityDetailActions({
   type,

@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useOfflineAction } from "@/lib/offline-actions";
 import { PageHeader } from "@/components/page-header";
+import { InventoryEmpty, type StockType } from "@/components/inventory-empty";
 import { useT } from "@/i18n/client";
 import { formatRelative } from "@/i18n/format";
 
@@ -48,7 +49,17 @@ function tidy(value: string) {
   return Number.isFinite(n) ? String(n) : value;
 }
 
-export function UseStockView({ items, usage }: { items: UsableItem[]; usage: UsageEntry[] }) {
+export function UseStockView({
+  items,
+  usage,
+  stockTypes,
+  canWrite,
+}: {
+  items: UsableItem[];
+  usage: UsageEntry[];
+  stockTypes: StockType[];
+  canWrite: boolean;
+}) {
   const t = useT();
   const [query, setQuery] = useState("");
   // entityId → amount to take. One protocol usually draws on several reagents,
@@ -151,12 +162,16 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
       />
       </PageHeader>
 
-      {matches.length === 0 && (
-        <p className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
-          {items.length === 0
-            ? t("inventory.empty")
-            : t("inventory.use.nothingMatches", { query })}
-        </p>
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-dashed">
+          <InventoryEmpty compact types={stockTypes} canWrite={canWrite} />
+        </div>
+      ) : (
+        matches.length === 0 && (
+          <p className="rounded-md border border-dashed py-10 text-center text-sm text-muted-foreground">
+            {t("inventory.use.nothingMatches", { query })}
+          </p>
+        )
       )}
 
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">

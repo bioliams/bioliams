@@ -33,11 +33,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import dynamic from "next/dynamic";
+import { DialogLoading } from "@/components/dialog-loading";
 
 // The register and import dialogs (and the CSV parser) download the first time
 // someone opens them, not with every list page.
-const EntityDialog = dynamic(() => import("@/components/entity-dialog").then((m) => m.EntityDialog));
-const CsvImportDialog = dynamic(() => import("@/components/csv-import-dialog").then((m) => m.CsvImportDialog));
+// Browser-only: the form reads browser settings as it mounts, and ?new=1 can
+// mount it on the first render, so the server shows the spinner in its place.
+const EntityDialog = dynamic(() => import("@/components/entity-dialog").then((m) => m.EntityDialog), {
+  ssr: false,
+  loading: DialogLoading,
+});
+const CsvImportDialog = dynamic(() => import("@/components/csv-import-dialog").then((m) => m.CsvImportDialog), { loading: DialogLoading });
 import { formatFieldValue } from "@/lib/format-field";
 import { PageHeader } from "@/components/page-header";
 import { saveViewAction, deleteViewAction } from "./view-actions";
@@ -118,6 +124,7 @@ export function RegistryView({
   views,
   filters,
   canWrite,
+  openNew = false,
 }: {
   type: RegistryType;
   rows: RegistryRow[];
@@ -127,11 +134,13 @@ export function RegistryView({
   views: SavedView[];
   filters: { q: string; status: string; locationId: string; sort: string; dir: "asc" | "desc" };
   canWrite: boolean;
+  /** Open the register form on arrival (`?new=1`). */
+  openNew?: boolean;
 }) {
   const router = useRouter();
   const t = useT();
   const [search, setSearch] = useState(filters.q);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(openNew && canWrite);
   const [importOpen, setImportOpen] = useState(false);
   // Off the first load, but fetched once the page is idle: ready on first click,
   // and cached by the service worker so registering still works offline.
@@ -148,7 +157,14 @@ export function RegistryView({
     return () => clearTimeout(id);
   }, []);
   // Mounted from the first open on, so closing animates and the form keeps its place.
-  const [dialogUsed, setDialogUsed] = useState(false);
+  const [dialogUsed, setDialogUsed] = useState(openNew && canWrite);
+  // Drop ?new=1 once it has done its job, so a reload or Back doesn't reopen the form.
+  useEffect(() => {
+    if (!openNew) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", url);
+  }, [openNew]);
   const [importUsed, setImportUsed] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);

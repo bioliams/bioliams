@@ -26,6 +26,8 @@ const en = {
   auditLog: "Audit log",
   openMenu: "Open menu",
   lab: "Lab",
+  /** Under a deployment's own name at the top of the sidebar: what this app is. */
+  labManagement: "Lab management",
   searchPlaceholder: "Search everything…",
   searchLabel: "Search all records",
   toLight: "Switch to light mode",
@@ -82,6 +84,7 @@ const fa: typeof en = {
   auditLog: "گزارش تغییرات",
   openMenu: "باز کردن منو",
   lab: "آزمایشگاه",
+  labManagement: "مدیریت آزمایشگاه",
   searchPlaceholder: "جستجو در همه‌چیز…",
   searchLabel: "جستجو در همهٔ رکوردها",
   toLight: "حالت روشن",

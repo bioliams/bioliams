@@ -13,6 +13,8 @@ const en = {
   zeroPointTitle: "Counts as out of stock at or below this level",
   expires: "Expires",
   empty: "No inventory-tracked records yet. Mark a record type as “tracks inventory” in Settings → Record types.",
+  emptyNoItems: "Nothing in stock yet",
+  emptyNoItemsHint: "Register a {types} with its quantity, and it shows up here — with a warning when it runs low or nears expiry.",
   saved: {
     quantity: "Quantity updated",
     minThreshold: "Minimum updated",
@@ -69,6 +71,8 @@ const fa: typeof en = {
   zeroPointTitle: "در این مقدار یا کمتر، تمام‌شده محسوب می‌شود",
   expires: "انقضا",
   empty: "هنوز رکوردی با پیگیری موجودی وجود ندارد. در تنظیمات ← انواع رکورد، یک نوع را «دارای موجودی» علامت بزنید.",
+  emptyNoItems: "هنوز چیزی در موجودی نیست",
+  emptyNoItemsHint: "یک {types} را همراه با مقدارش ثبت کنید تا اینجا نمایش داده شود — و وقتی کم شد یا انقضایش نزدیک بود، باخبر شوید.",
   saved: {
     quantity: "مقدار به‌روز شد",
     minThreshold: "حد هشدار به‌روز شد",

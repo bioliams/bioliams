@@ -1,16 +1,21 @@
 import { requireOrg } from "@/lib/tenant";
 import { listInventory, listRecentUsage } from "@/lib/services/inventory";
 import { UseStockView } from "./use-stock-view";
+import { listEntityTypes } from "@/lib/services/entities";
+import { can } from "@/lib/permissions";
 
 export default async function UseStockPage() {
   const ctx = await requireOrg();
-  const [rows, usage] = await Promise.all([
+  const [rows, usage, types] = await Promise.all([
     listInventory(ctx.orgId),
     listRecentUsage(ctx.orgId),
+    listEntityTypes(ctx.orgId),
   ]);
 
   return (
     <UseStockView
+      stockTypes={types.filter((ty) => ty.isInventory).map(({ name, slug }) => ({ name, slug }))}
+      canWrite={can(ctx, "records:write")}
       items={rows.map(({ item, entity, typeName, typeSlug, locationName }) => ({
         entityId: entity.id,
         displayId: entity.displayId,

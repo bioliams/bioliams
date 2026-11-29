@@ -174,11 +174,12 @@ export async function getTypeCounts(orgId: string) {
       name: entityTypes.name,
       slug: entityTypes.slug,
       color: entityTypes.color,
+      isInventory: entityTypes.isInventory,
       total: count(entities.id),
     })
     .from(entityTypes)
     .leftJoin(entities, and(eq(entities.entityTypeId, entityTypes.id), isNull(entities.deletedAt)))
     .where(eq(entityTypes.organizationId, orgId))
-    .groupBy(entityTypes.id, entityTypes.name, entityTypes.slug, entityTypes.color)
+    .groupBy(entityTypes.id, entityTypes.name, entityTypes.slug, entityTypes.color, entityTypes.isInventory)
     .orderBy(entityTypes.name);
 }

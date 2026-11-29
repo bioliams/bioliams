@@ -17,6 +17,7 @@ import { getT } from "@/i18n/server";
 import { intlTag } from "@/i18n/config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
+import { InventoryEmpty, type StockType } from "@/components/inventory-empty";
 import { Amount } from "@/components/amount";
 import { cn } from "@/lib/utils";
 import type { FreezerSummary } from "@/lib/services/overview";
@@ -158,13 +159,33 @@ export async function WaitingOnYou({ waiting }: { waiting: Waiting }) {
 
 type Health = { out: number; expired: number; low: number; expiring: number; ok: number; untracked: number };
 
+/**
+ * A big count on a tile. Zero is drawn as a quiet dash: a large Persian zero
+ * (۰) is a small round dot and reads as a bullet, not a number.
+ */
+export async function Count({ n }: { n: number }) {
+  const t = await getT();
+  if (n !== 0) return <>{t.num(n)}</>;
+  return (
+    <span className="text-muted-foreground/50" title={t.num(0)}>
+      <span aria-hidden>—</span>
+      <span className="sr-only">{t.num(0)}</span>
+    </span>
+  );
+}
+
 /** Every stock item in one bar, coloured by how it's doing, and the worst of them by name. */
 export async function StockHealth({
   health,
   attention,
+  stockTypes,
+  canWrite,
   className,
 }: {
   health: Health;
+  /** Record types that track stock: what to offer when there's none yet. */
+  stockTypes: StockType[];
+  canWrite: boolean;
   attention: { name: string; href: string; kind: "out" | "expired" | "low" | "expiring"; quantity: string; unit: string }[];
   className?: string;
 }) {
@@ -202,7 +223,7 @@ export async function StockHealth({
       </CardHeader>
       <CardContent className="space-y-5">
         {total === 0 ? (
-          <EmptyState compact art="flask" title={t("inventory.empty")} />
+          <InventoryEmpty compact types={stockTypes} canWrite={canWrite} />
         ) : (
           <>
             <div className="flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={t("dashboard.health.title")}>

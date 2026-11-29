@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { labOverview } from "@/lib/services/overview";
 import { can } from "@/lib/permissions";
-import { Freezers, StockHealth, WaitingOnYou, Welcome } from "./dashboard-parts";
+import { Count, Freezers, StockHealth, WaitingOnYou, Welcome } from "./dashboard-parts";
 import { ActorChip } from "@/components/actor-chip";
 import { BarChart, DualBarChart, HBarList } from "@/components/charts";
 import { fillWeeks } from "@/lib/weeks";
@@ -68,7 +68,13 @@ export default async function DashboardPage() {
       <WaitingOnYou waiting={overview.waiting} />
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <StockHealth health={overview.health} attention={overview.attention} className="lg:col-span-3" />
+        <StockHealth
+          health={overview.health}
+          attention={overview.attention}
+          stockTypes={counts.filter((c) => c.isInventory).map(({ name, slug }) => ({ name, slug }))}
+          canWrite={can(ctx, "records:write")}
+          className="lg:col-span-3"
+        />
         <Freezers freezers={overview.freezers} className="lg:col-span-2" />
       </div>
 
@@ -90,7 +96,7 @@ export default async function DashboardPage() {
                   aria-hidden
                 />
                 <p className="text-sm text-muted-foreground">{c.name}</p>
-                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{t.num(c.total)}</p>
+                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums"><Count n={c.total} /></p>
                 <span
                   className="pointer-events-none absolute -bottom-6 -end-6 size-20 rounded-full opacity-10 transition-opacity group-hover:opacity-20"
                   style={{ backgroundColor: c.color ?? "#64748b" }}
@@ -148,7 +154,7 @@ export default async function DashboardPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-semibold tabular-nums">{typeof stat.value === "number" ? t.num(stat.value) : stat.value}</p>
+                <p className="text-3xl font-semibold tabular-nums">{typeof stat.value === "number" ? <Count n={stat.value} /> : stat.value}</p>
               </CardContent>
             </Card>
           );

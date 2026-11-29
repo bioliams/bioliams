@@ -78,6 +78,7 @@ const en = {
     details: "Details",
     empty: "Nothing recorded yet.",
     apiKey: "API key",
+    range: { one: "{from}–{to} of {total} entry", other: "{from}–{to} of {total} entries" },
   },
 };
 
@@ -161,6 +162,7 @@ const fa: typeof en = {
     details: "جزئیات",
     empty: "هنوز چیزی ثبت نشده.",
     apiKey: "کلید API",
+    range: { one: "{from}–{to} از {total} رویداد", other: "{from}–{to} از {total} رویداد" },
   },
 };
 

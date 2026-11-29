@@ -1,7 +1,9 @@
 import { getT } from "@/i18n/server";
 import { formatDateTime } from "@/i18n/format";
 import { requireOrg } from "@/lib/tenant";
-import { listAudit } from "@/lib/services/audit";
+import { countAudit, listAudit } from "@/lib/services/audit";
+import { Pager } from "@/components/pager";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { summariseAudit, actionLabel } from "@/lib/audit-summary";
 import { PageHeader } from "@/components/page-header";
 import { ActorChip } from "@/components/actor-chip";
@@ -14,16 +16,29 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function AuditPage() {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const ctx = await requireOrg();
   const t = await getT();
-  const entries = await listAudit(ctx.orgId, { limit: 250 });
+  const total = await countAudit(ctx.orgId);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // A page past the end (the log shrank, or a hand-typed URL) shows the last one.
+  const page = Math.min(pages, Math.max(1, Number((await searchParams).page) || 1));
+  const entries = await listAudit(ctx.orgId, { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={t("audit.page.title")}
-        description={t("audit.page.description")}
+        description={
+          total > 0
+            ? `${t("audit.page.description")} ${t("audit.page.range", {
+                from: (page - 1) * PAGE_SIZE + 1,
+                to: (page - 1) * PAGE_SIZE + entries.length,
+                total,
+                count: total,
+              })}`
+            : t("audit.page.description")
+        }
       />
 
       <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
@@ -63,6 +78,8 @@ export default async function AuditPage() {
           </TableBody>
         </Table>
       </div>
+
+      <Pager page={page} pages={pages} href={(n) => (n <= 1 ? "/settings/audit" : `/settings/audit?page=${n}`)} />
     </div>
   );
 }

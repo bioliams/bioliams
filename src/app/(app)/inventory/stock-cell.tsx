@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/date-input";
 import { updateInventoryAction } from "./actions";
 import { useT } from "@/i18n/client";
 
@@ -33,14 +34,16 @@ export function StockCell({
   const [value, setValue] = useState(initial);
   const [saving, setSaving] = useState(false);
 
-  async function commit() {
-    if (value === initial) return;
-    if (field === "quantity" && !value.trim()) {
+  // Takes the value to save, as a date picked from the calendar arrives in the
+  // same moment as its state update.
+  async function commit(next = value) {
+    if (next === initial) return;
+    if (field === "quantity" && !next.trim()) {
       setValue(initial);
       return;
     }
     setSaving(true);
-    const result = await updateInventoryAction(entityId, { [field]: value });
+    const result = await updateInventoryAction(entityId, { [field]: next });
     setSaving(false);
     if (result.error) {
       toast.error(result.error);
@@ -51,22 +54,34 @@ export function StockCell({
     router.refresh();
   }
 
-  const isDate = field === "expiresAt";
+  if (field === "expiresAt") {
+    // The reader's calendar, as everywhere else: Solar Hijri in Persian.
+    return (
+      <DateInput
+        value={value}
+        onChange={setValue}
+        onCommit={(iso) => void commit(iso)}
+        disabled={saving || disabled}
+        aria-label={t(`inventory.fieldLabel.${field}`)}
+        className="w-40"
+      />
+    );
+  }
 
   return (
     <div className="flex items-center gap-1.5">
       <Input
-        type={isDate ? "date" : "number"}
-        step={isDate ? undefined : "any"}
-        min={isDate ? undefined : "0"}
+        type="number"
+        step="any"
+        min="0"
         value={value}
         placeholder={placeholder}
         disabled={saving || disabled}
         aria-label={t(`inventory.fieldLabel.${field}`)}
         onChange={(e) => setValue(e.target.value)}
-        onBlur={commit}
+        onBlur={() => void commit()}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className={isDate ? "h-8 w-36" : "h-8 w-24"}
+        className="h-8 w-24"
       />
       {unit && <span className="text-xs text-muted-foreground">{unit}</span>}
     </div>

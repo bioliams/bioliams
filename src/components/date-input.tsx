@@ -26,6 +26,12 @@ type DateInputProps = {
   onChange: (iso: string) => void;
   className?: string;
   disabled?: boolean;
+  /**
+   * When the reader is done with the date — picked from the calendar, or
+   * left the field — for fields that save on their own rather than in a form.
+   */
+  onCommit?: (iso: string) => void;
+  "aria-label"?: string;
 };
 
 /**
@@ -36,15 +42,18 @@ type DateInputProps = {
 export function DateInput(props: DateInputProps) {
   const t = useT();
   if (t.locale !== "fa") {
-    const { id, value, onChange, className, disabled } = props;
+    const { id, value, onChange, className, disabled, onCommit } = props;
     return (
       <Input
         id={id}
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={(e) => onCommit?.(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         className={className}
         disabled={disabled}
+        aria-label={props["aria-label"]}
       />
     );
   }
@@ -55,7 +64,15 @@ const faDigits = new Intl.NumberFormat("fa-IR", { useGrouping: false });
 const fa = (n: number) => faDigits.format(n);
 const toFaDigits = (s: string) => s.replace(/\d/g, (d) => fa(Number(d)));
 
-function JalaliDateInput({ id, value, onChange, className, disabled }: DateInputProps) {
+function JalaliDateInput({
+  id,
+  value,
+  onChange,
+  className,
+  disabled,
+  onCommit,
+  "aria-label": ariaLabel,
+}: DateInputProps) {
   const t = useT();
   const [text, setText] = useState(() => toFaDigits(formatJalaliInput(value)));
   const [invalid, setInvalid] = useState(false);
@@ -91,6 +108,7 @@ function JalaliDateInput({ id, value, onChange, className, disabled }: DateInput
       setText(toFaDigits(formatJalaliInput(value)));
       setInvalid(false);
     }
+    onCommit?.(value);
   }
 
   function pick(iso: string) {
@@ -98,6 +116,7 @@ function JalaliDateInput({ id, value, onChange, className, disabled }: DateInput
     setText(toFaDigits(formatJalaliInput(iso)));
     setInvalid(false);
     setOpen(false);
+    onCommit?.(iso);
   }
 
   return (
@@ -110,7 +129,9 @@ function JalaliDateInput({ id, value, onChange, className, disabled }: DateInput
         value={text}
         onChange={(e) => onType(e.target.value)}
         onBlur={onBlur}
+        onKeyDown={(e) => e.key === "Enter" && onCommit && e.currentTarget.blur()}
         disabled={disabled}
+        aria-label={ariaLabel}
         aria-invalid={invalid || undefined}
         title={invalid ? t("common.datePicker.invalid") : undefined}
         className="pe-9 text-end"

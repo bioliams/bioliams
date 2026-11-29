@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MapPin } from "lucide-react";
 import { toast } from "sonner";
 import type { FieldDef } from "@/db/schema/lims";
 import { Button } from "@/components/ui/button";
@@ -388,7 +389,51 @@ export function RegistryView({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
+      {/* Phones: one card per record — what it is and where it is, no sideways scrolling. */}
+      <ul className="space-y-2 sm:hidden">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <Link
+              href={`/t/${type.slug}/${row.displayId}`}
+              className="block rounded-xl border border-border/70 bg-card p-3.5 shadow-[var(--shadow-soft)] active:bg-muted/60"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 font-medium leading-snug">
+                  <bdi>{row.name}</bdi>
+                </p>
+                {row.status !== "active" && (
+                  <Badge variant="outline" className="shrink-0">
+                    {statusLabel(t, row.status)}
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                <span className="font-mono">{row.displayId}</span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3 shrink-0" aria-hidden />
+                  <bdi>{row.locationName ?? t("common.noLocation")}</bdi>
+                </span>
+              </p>
+              {columns.length > 0 && (
+                <p className="mt-1.5 truncate text-xs text-muted-foreground">
+                  {columns
+                    .slice(0, 2)
+                    .filter((f) => row.data[f.key] !== undefined && row.data[f.key] !== null && row.data[f.key] !== "")
+                    .map((f) => `${f.label}: ${formatFieldValue(f, row.data[f.key], t)}`)
+                    .join(" · ")}
+                </p>
+              )}
+            </Link>
+          </li>
+        ))}
+        {rows.length === 0 && (
+          <li className="rounded-xl border bg-card">
+            <EmptyState art="tubes" title={t("registry.empty")} hint={t("registry.emptyHint")} />
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)] sm:block">
         <Table>
           <TableHeader>
             <TableRow>

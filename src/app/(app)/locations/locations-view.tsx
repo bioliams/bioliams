@@ -129,7 +129,8 @@ export function LocationsView({
         </Card>
 
         {selected ? (
-          <Card>
+          // On phones the open location comes first; the tree to move around sits below it.
+          <Card className="max-lg:order-first">
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <CardTitle className="flex items-baseline gap-2 text-lg">
@@ -205,7 +206,7 @@ function TreeNode({
         <span className="min-w-0 truncate">{node.name}</span>
         {node.itemCount > 0 && (
           <span className="ms-auto shrink-0 rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
-            {node.itemCount}
+            {t.num(node.itemCount)}
           </span>
         )}
       </Link>
@@ -276,7 +277,7 @@ function ChildTiles({ nodes }: { nodes: LocationNode[] }) {
                 <MiniBox rows={n.gridRows!} cols={n.gridCols!} filled={n.itemCount} />
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>{t("storage.wellsUsed", { used: n.itemCount, total: wells })}</span>
-                  <span className="tabular-nums">{Math.round(fill * 100)}%</span>
+                  <span className="tabular-nums">{t.pct(fill)}</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
@@ -379,7 +380,7 @@ function BoxGrid({ selected }: { selected: SelectedLocation }) {
         {[...types.values()].map((ty) => (
           <span key={ty.name} className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ backgroundColor: ty.color }} />
-            {ty.name} <span className="tabular-nums">({ty.n})</span>
+            {ty.name} <span className="tabular-nums">({t.num(ty.n)})</span>
           </span>
         ))}
       </div>

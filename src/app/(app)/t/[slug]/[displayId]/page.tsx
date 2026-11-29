@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MapPin } from "lucide-react";
 import { Amount } from "@/components/amount";
 import { eq } from "drizzle-orm";
 import { notFoundOn404 } from "@/lib/not-found";
@@ -95,7 +96,27 @@ export default async function EntityDetailPage({
             {t("record.backTo", { name: type.name })}
           </Link>
           <h1 className="mt-1 text-xl font-semibold">{entity.name}</h1>
-          <p className="font-mono text-sm text-muted-foreground">{entity.displayId}</p>
+          <p className="mt-1 font-mono text-sm text-muted-foreground">{entity.displayId}</p>
+          {/* Where it is: the question people open a record to answer. */}
+          <p className="mt-3 flex items-start gap-1.5 text-sm">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-label={t("common.location")} />
+            {locationPath.length > 0 ? (
+                  <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+                    {locationPath.map((l, i) => (
+                      <span key={l.id} className="inline-flex items-baseline gap-x-1.5">
+                        {/* "›" is a mirrored character: it points along the reading direction in both languages. */}
+                        {i > 0 && <span className="text-muted-foreground">›</span>}
+                        <bdi>{l.name}</bdi>
+                        {well && i === locationPath.length - 1 && (
+                          <bdi className="font-mono text-xs text-muted-foreground">{well}</bdi>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">{t("common.noLocation")}</span>
+                )}
+          </p>
         </div>
         <EntityDetailActions
           type={{
@@ -136,24 +157,6 @@ export default async function EntityDetailPage({
                   {statusLabel(t, entity.status)}
                 </Badge>
               </Field>
-              <Field label={t("common.location")}>
-                {locationPath.length > 0 ? (
-                  <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
-                    {locationPath.map((l, i) => (
-                      <span key={l.id} className="inline-flex items-baseline gap-x-1.5">
-                        {/* "›" is a mirrored character: it points along the reading direction in both languages. */}
-                        {i > 0 && <span className="text-muted-foreground">›</span>}
-                        <bdi>{l.name}</bdi>
-                        {well && i === locationPath.length - 1 && (
-                          <bdi className="font-mono text-xs text-muted-foreground">{well}</bdi>
-                        )}
-                      </span>
-                    ))}
-                  </span>
-                ) : (
-                  "—"
-                )}
-              </Field>
               {inventory && (
                 <>
                   <Field label={t("common.quantity")}>
@@ -190,6 +193,46 @@ export default async function EntityDetailPage({
           </CardContent>
         </Card>
 
+        {/* The things people come here to do: on phones, straight after the title. */}
+        <div className="max-lg:order-first">
+          <StockPanel
+            entityId={entity.id}
+            slug={slug}
+            displayId={entity.displayId}
+            stock={
+              inventory
+                ? {
+                    quantity: inventory.quantity,
+                    unit: inventory.unit,
+                    minThreshold: inventory.minThreshold,
+                    zeroPoint: inventory.zeroPoint,
+                    lot: inventory.lot,
+                    expiresAt: formatExpiryDate(inventory.expiresAt),
+                  }
+                : null
+            }
+            locations={locations.map((l) => ({
+              id: l.id,
+              name: l.name,
+              kind: l.kind,
+              gridRows: l.gridRows,
+              gridCols: l.gridCols,
+            }))}
+            currentLocationId={entity.locationId}
+            custody={{
+              holderName,
+              isMine: entity.checkedOutBy === ctx.userId,
+              since: entity.checkedOutAt ? formatDateTime(entity.checkedOutAt, t.locale) : null,
+              quantity: entity.checkedOutQuantity,
+            }}
+            canWrite={can(ctx, "records:write")}
+            projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))}
+            projectId={entity.projectId}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{t("record.lineage")}</CardTitle>
@@ -233,43 +276,6 @@ export default async function EntityDetailPage({
             </div>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <StockPanel
-          entityId={entity.id}
-          slug={slug}
-          displayId={entity.displayId}
-          stock={
-            inventory
-              ? {
-                  quantity: inventory.quantity,
-                  unit: inventory.unit,
-                  minThreshold: inventory.minThreshold,
-                  zeroPoint: inventory.zeroPoint,
-                  lot: inventory.lot,
-                  expiresAt: formatExpiryDate(inventory.expiresAt),
-                }
-              : null
-          }
-          locations={locations.map((l) => ({
-            id: l.id,
-            name: l.name,
-            kind: l.kind,
-            gridRows: l.gridRows,
-            gridCols: l.gridCols,
-          }))}
-          currentLocationId={entity.locationId}
-          custody={{
-            holderName,
-            isMine: entity.checkedOutBy === ctx.userId,
-            since: entity.checkedOutAt ? formatDateTime(entity.checkedOutAt, t.locale) : null,
-            quantity: entity.checkedOutQuantity,
-          }}
-          canWrite={can(ctx, "records:write")}
-          projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))}
-          projectId={entity.projectId}
-        />
 
         <Card>
           <CardHeader>

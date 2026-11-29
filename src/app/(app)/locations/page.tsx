@@ -9,9 +9,12 @@ export default async function LocationsPage({
 }: {
   searchParams: Promise<{ id?: string }>;
 }) {
-  const { id } = await searchParams;
+  const { id: requested } = await searchParams;
   const ctx = await requireOrg();
   const tree = await getLocationTree(ctx.orgId);
+  // Nothing picked yet: open the first freezer rather than an empty panel,
+  // since that's where people look first.
+  const id = requested ?? (findFirst(tree, (n) => n.kind === "freezer") ?? tree[0])?.id;
 
   let selected = null;
   if (id) {
@@ -37,6 +40,15 @@ function findNode(nodes: LocationNode[], id: string): LocationNode | null {
   for (const n of nodes) {
     if (n.id === id) return n;
     const inner = findNode(n.children, id);
+    if (inner) return inner;
+  }
+  return null;
+}
+
+function findFirst(nodes: LocationNode[], match: (n: LocationNode) => boolean): LocationNode | null {
+  for (const n of nodes) {
+    if (match(n)) return n;
+    const inner = findFirst(n.children, match);
     if (inner) return inner;
   }
   return null;

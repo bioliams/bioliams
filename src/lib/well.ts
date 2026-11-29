@@ -30,3 +30,25 @@ export function positionProblem(
   if (occupiedBy) return `${wellLabel(row, col)} is already taken by ${occupiedBy}`;
   return null;
 }
+
+/**
+ * The next empty well after `after`, reading the box row by row (A1, A2, … B1),
+ * wrapping to the start if the end is full. Null when the box has no room.
+ * Used to move on to the next tube when registering a run of samples.
+ */
+export function nextFreeWell(
+  rows: number,
+  cols: number,
+  taken: Iterable<{ row: number; col: number }>,
+  after: { row: number; col: number } | null
+): { row: number; col: number } | null {
+  const used = new Set<number>();
+  for (const w of taken) used.add(w.row * cols + w.col);
+  const total = rows * cols;
+  const start = after ? after.row * cols + after.col + 1 : 0;
+  for (let i = 0; i < total; i++) {
+    const n = (start + i) % total;
+    if (!used.has(n)) return { row: Math.floor(n / cols), col: n % cols };
+  }
+  return null;
+}

@@ -76,7 +76,7 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {counts.map((c) => (
               <Link key={c.typeId} href={`/t/${c.slug}`} className="lift group relative overflow-hidden rounded-xl border bg-card p-4">
                 <span
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
           {recent.length === 0 ? (
             <EmptyState compact art="clipboard" title={t("dashboard.nothingYet")} />
           ) : (
-            <ol className="relative space-y-3 border-s ps-5 text-sm">
+            <ol className="relative space-y-3 border-s ps-5 text-sm max-sm:[&>li:nth-child(n+6)]:hidden">
               {recent.map(({ entry, actorName, actorImage }) => (
                 <li key={entry.id} className="relative">
                   <span className="absolute -start-[1.6rem] top-1.5 size-2.5 rounded-full border-2 border-card bg-primary" aria-hidden />
@@ -130,7 +130,7 @@ export default async function DashboardPage() {
         description={t("dashboard.analyticsDesc")}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((stat) => {
           const body = (
             <Card

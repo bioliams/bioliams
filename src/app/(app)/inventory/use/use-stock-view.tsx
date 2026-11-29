@@ -159,7 +159,7 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
         {matches.map((item) => {
           const selected = item.entityId in basket;
           const available = Number(item.quantity);
@@ -168,6 +168,7 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
           return (
             <Card
               key={item.entityId}
+              size="sm"
               onClick={() => toggle(item)}
               className={cn(
                 "cursor-pointer transition-colors",
@@ -175,9 +176,25 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
               )}
             >
               <CardContent className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{item.name}</p>
+                {/* One compact row: tick, what and where, how much is left. */}
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={selected}
+                    disabled={empty}
+                    aria-label={t("inventory.use.select", { name: item.name })}
+                    onClick={(e) => e.stopPropagation()}
+                    onCheckedChange={() => toggle(item)}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 font-medium">
+                      <bdi className="truncate">{item.name}</bdi>
+                      {empty ? (
+                        <Badge variant="destructive" className="shrink-0">{t("inventory.use.out")}</Badge>
+                      ) : low ? (
+                        <Badge variant="destructive" className="shrink-0">{t("inventory.use.low")}</Badge>
+                      ) : null}
+                    </p>
                     <p className="truncate text-xs text-muted-foreground">
                       <Link
                         href={`/t/${item.typeSlug}/${item.displayId}`}
@@ -189,40 +206,27 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
                       {" · "}
                       {item.typeName}
                       {item.lot ? t("inventory.use.lotPart", { lot: item.lot }) : ""}
-                    </p>
-                    <p className="truncate text-xs font-medium text-primary">
-                      {item.locationName ?? t("common.noLocation")}
+                      {item.locationName && (
+                        <>
+                          {" · "}
+                          <bdi>{item.locationName}</bdi>
+                        </>
+                      )}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {empty ? (
-                      <Badge variant="destructive">{t("inventory.use.out")}</Badge>
-                    ) : low ? (
-                      <Badge variant="destructive">{t("inventory.use.low")}</Badge>
-                    ) : null}
-                    <Checkbox
-                      checked={selected}
-                      disabled={empty}
-                      aria-label={t("inventory.use.select", { name: item.name })}
-                      onClick={(e) => e.stopPropagation()}
-                      onCheckedChange={() => toggle(item)}
-                    />
+                  <div className="shrink-0 text-end">
+                    {/* Amount and unit read as one left-to-right unit in either language. */}
+                    <bdi dir="ltr" className="flex items-baseline justify-end gap-1">
+                      <span className="text-xl font-semibold tabular-nums">{tidy(item.quantity)}</span>
+                      <span className="text-xs text-muted-foreground">{item.unit}</span>
+                    </bdi>
+                    {item.minThreshold !== null && (
+                      <p className="text-[11px] text-muted-foreground">
+                        {t("inventory.use.minimum", { min: tidy(item.minThreshold), unit: item.unit })}
+                      </p>
+                    )}
                   </div>
                 </div>
-
-                <div className="flex items-baseline gap-1.5">
-                  {/* Amount and unit read as one left-to-right unit in either language. */}
-                  <bdi dir="ltr" className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-semibold tabular-nums">{tidy(item.quantity)}</span>
-                    <span className="text-sm text-muted-foreground">{item.unit}</span>
-                  </bdi>
-                  <span className="text-sm text-muted-foreground">{t("inventory.use.available")}</span>
-                </div>
-                {item.minThreshold !== null && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("inventory.use.minimum", { min: tidy(item.minThreshold), unit: item.unit })}
-                  </p>
-                )}
 
                 {selected && (
                   <div

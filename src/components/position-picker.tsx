@@ -28,6 +28,7 @@ export function PositionPicker({
   onChange,
   entityId,
   reserved = [],
+  refreshKey = 0,
 }: {
   locationId: string;
   rows: number;
@@ -38,6 +39,8 @@ export function PositionPicker({
   entityId?: string;
   /** Wells already claimed elsewhere in the same form (other aliquots). */
   reserved?: { row: number; col: number; label: string }[];
+  /** Bump to re-read which wells are taken (after saving into this box). */
+  refreshKey?: number;
 }) {
   const t = useT();
   // Keyed by location so a stale answer for the previous box is never shown.
@@ -54,7 +57,7 @@ export function PositionPicker({
     return () => {
       cancelled = true;
     };
-  }, [locationId]);
+  }, [locationId, refreshKey]);
 
   const occupants = loaded?.locationId === locationId ? loaded.occupants : null;
   const taken = new Map<string, Occupant>();

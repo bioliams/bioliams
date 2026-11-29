@@ -132,7 +132,7 @@ export async function WaitingOnYou({ waiting }: { waiting: Waiting }) {
           </div>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map(({ n, label, href, Icon, tone }) => (
             <Link key={label} href={href} className="lift group flex items-center gap-3 rounded-xl border bg-card p-4">
               <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", TONE[tone])}>

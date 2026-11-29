@@ -18,6 +18,7 @@ import { can } from "@/lib/permissions";
 import { Freezers, StockHealth, WaitingOnYou, Welcome } from "./dashboard-parts";
 import { ActorChip } from "@/components/actor-chip";
 import { BarChart, DualBarChart, HBarList } from "@/components/charts";
+import { fillWeeks } from "@/lib/weeks";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
 import { intlTag, type Locale } from "@/i18n/config";
@@ -48,6 +49,10 @@ export default async function DashboardPage() {
     activityByMember(ctx.orgId),
     summaryNumbers(ctx.orgId),
   ]);
+  // Twelve weeks on the axis, quiet weeks included, so one busy week reads as
+  // one bar among twelve rather than a block across the chart.
+  const regWeeks = regs.length ? fillWeeks(regs, 12, (week) => ({ week, count: 0 })) : [];
+  const flowWeeks = flow.length ? fillWeeks(flow, 12, (week) => ({ week, consumed: 0, received: 0 })) : [];
 
   const stats = [
     { label: t("dashboard.stats.records"), value: totals.records, href: "/search" },
@@ -164,7 +169,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <BarChart
-              data={regs.map((r) => ({ label: weekLabel(r.week, t.locale), value: r.count }))}
+              data={regWeeks.map((r) => ({ label: weekLabel(r.week, t.locale), value: r.count }))}
               emptyText={t("dashboard.noData")}
             />
           </CardContent>
@@ -176,7 +181,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <DualBarChart
-              data={flow.map((f) => ({
+              data={flowWeeks.map((f) => ({
                 label: weekLabel(f.week, t.locale),
                 a: f.consumed,
                 b: f.received,

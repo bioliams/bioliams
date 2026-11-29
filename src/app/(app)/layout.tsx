@@ -142,7 +142,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border/60 bg-background/70 px-4 backdrop-blur-xl backdrop-saturate-150 md:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-1">
             <MobileNav sections={navSections} />
-            <span className="truncate text-sm font-medium md:hidden">{org?.name ?? t("nav.lab")}</span>
+            {/* Phones have no sidebar: the mark and the lab's name stand in for it. */}
+            <Link href="/" className="flex min-w-0 items-center gap-2 md:hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={deployment?.icon ?? "/brand-mark.png"} alt="" className="size-6 shrink-0 rounded object-contain" />
+              <span dir="auto" className="truncate text-sm font-semibold">{org?.name ?? t("nav.lab")}</span>
+            </Link>
           </div>
           <div className="flex items-center gap-1">
             <GlobalSearch />

@@ -151,7 +151,7 @@ export default async function EntityDetailPage({
             <CardTitle className="text-base">{t("record.details")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
               <Field label={t("record.recordStatus")}>
                 <Badge variant={entity.status === "active" ? "secondary" : "outline"}>
                   {statusLabel(t, entity.status)}

@@ -53,7 +53,7 @@ export async function Welcome({ name }: { name: string }) {
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_80%_at_0%_0%,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_70%),radial-gradient(ellipse_45%_70%_at_100%_100%,color-mix(in_oklab,var(--brand-2)_14%,transparent),transparent_70%)] rtl:scale-x-[-1]"
       />
-      <svg aria-hidden className="pointer-events-none absolute -end-6 -top-6 h-44 w-44 opacity-[0.16]" viewBox="0 0 100 100">
+      <svg aria-hidden className="pointer-events-none absolute -end-6 -top-6 h-44 w-44 opacity-[0.16] max-sm:hidden" viewBox="0 0 100 100">
         <circle cx="62" cy="38" r="22" fill="none" stroke="var(--primary)" strokeWidth="1.5" />
         <circle cx="62" cy="38" r="8" fill="var(--primary)" />
         <circle cx="28" cy="70" r="12" fill="none" stroke="var(--brand-2)" strokeWidth="1.5" />
@@ -134,13 +134,18 @@ export async function WaitingOnYou({ waiting }: { waiting: Waiting }) {
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map(({ n, label, href, Icon, tone }) => (
-            <Link key={label} href={href} className="lift group flex items-center gap-3 rounded-xl border bg-card p-4">
+            <Link
+              key={label}
+              href={href}
+              // A lone tile takes the full row on phones rather than half of it.
+              className={cn("lift group flex items-center gap-3 rounded-xl border bg-card p-4", tiles.length === 1 && "max-lg:col-span-2")}
+            >
               <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", TONE[tone])}>
                 <Icon className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-2xl font-semibold leading-none tracking-tight tabular-nums">{t.num(n)}</span>
-                <span className="mt-1 block truncate text-sm text-muted-foreground">{label}</span>
+                <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground">{label}</span>
               </span>
               <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-foreground rtl:-scale-x-100" />
             </Link>

@@ -24,9 +24,9 @@ export function PageHeader({
   return (
     <div className={cn("relative overflow-hidden rounded-xl border border-border/70 bg-card shadow-[var(--shadow-soft)]", className)}>
       <div className="brand-rule absolute inset-x-0 top-0 h-[3px] opacity-80" aria-hidden />
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5 sm:pb-4 sm:pt-5">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
           {description && (
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>
           )}

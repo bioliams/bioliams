@@ -38,8 +38,10 @@ export function GlobalSearch() {
           aria-label={t("nav.searchLabel")}
           className="h-9 w-44 pe-12 lg:w-64"
         />
-        <kbd className="pointer-events-none absolute top-1/2 end-2 -translate-y-1/2 rounded border bg-muted px-1.5 text-[10px] text-muted-foreground" dir="ltr">
-          {shortcut}
+        <kbd className="pointer-events-none absolute top-1/2 end-2 -translate-y-1/2 rounded border bg-muted px-1.5 text-[10px] text-muted-foreground">
+          {/* Isolated so "⌘K" doesn't flip in a right-to-left page; the kbd itself
+              keeps the page's direction so it stays at the input's end. */}
+          <bdi dir="ltr">{shortcut}</bdi>
         </kbd>
       </div>
     </form>

@@ -8,7 +8,7 @@ import { ScanLine } from "lucide-react";
 import { UserMenu } from "@/components/user-menu";
 import { MobileNav } from "@/components/mobile-nav";
 import { AppNav, type NavSection } from "@/components/app-nav";
-import { can } from "@/lib/permissions";
+import { settingsLinks } from "@/lib/settings-nav";
 import { initials } from "@/lib/initials";
 import { GlobalSearch } from "@/components/global-search";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -54,17 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const myRole = roleLabel(await roleOptions(ctx.orgId, t as never), ctx.role);
 
   // Grouped by what people come to do: the day's work first, the lab's
-  // structure next, then records, then admin — which only shows to those who
-  // can use it.
-  const adminLinks: NavSection["links"] = [
-    ...(can(ctx, "schema:write") ? [{ href: "/settings/types", label: t("nav.recordTypes"), icon: "types" as const }] : []),
-    { href: "/settings/members", label: t("nav.members"), icon: "members" as const },
-    ...(can(ctx, "members:manage") ? [{ href: "/settings/roles", label: t("nav.roles"), icon: "roles" as const }] : []),
-    { href: "/settings/projects", label: t("nav.projects"), icon: "projects" as const },
-    ...(can(ctx, "keys:manage") ? [{ href: "/settings/api-keys", label: t("nav.apiKeys"), icon: "apiKeys" as const }] : []),
-    ...(can(ctx, "schema:write") ? [{ href: "/settings/ai", label: t("nav.aiAssistant"), icon: "ai" as const }] : []),
-    { href: "/settings/audit", label: t("nav.auditLog"), icon: "audit" as const },
-  ];
+  // structure next, then records, then settings.
   const navSections: NavSection[] = [
     {
       links: [
@@ -94,7 +84,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       label: t("nav.registries"),
       links: types.map((ty) => ({ href: `/t/${ty.slug}`, label: ty.name, color: ty.color })),
     },
-    { label: t("nav.settings"), links: adminLinks },
+    // One way in to settings; the pages themselves carry tabs between them.
+    {
+      links: [
+        {
+          href: settingsLinks(ctx, t)[0].href,
+          match: "/settings",
+          label: t("nav.settings"),
+          icon: "settings",
+        },
+      ],
+    },
   ];
 
   return (

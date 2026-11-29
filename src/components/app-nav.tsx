@@ -21,6 +21,7 @@ import {
   Users,
   Warehouse,
   FolderKanban,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ const ICONS: Record<string, LucideIcon> = {
   ai: Bot,
   audit: History,
   record: ClipboardList,
+  settings: Settings,
 };
 
 export interface NavItem {
@@ -56,6 +58,8 @@ export interface NavItem {
   badge?: number;
   /** Match this path only, so a parent doesn't light up on its sub-pages. */
   exact?: boolean;
+  /** Light up on everything under this path instead of under `href`. */
+  match?: string;
 }
 
 export interface NavSection {
@@ -64,6 +68,7 @@ export interface NavSection {
 }
 
 function isActive(pathname: string, item: NavItem) {
+  if (item.match) return pathname.startsWith(item.match);
   return item.href === "/" || item.exact ? pathname === item.href : pathname.startsWith(item.href);
 }
 
@@ -71,7 +76,7 @@ function isActive(pathname: string, item: NavItem) {
 export function AppNav({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="space-y-5 text-sm">
+    <nav className="space-y-4 text-sm">
       {sections.map((section, i) => (
         <div key={i} className="space-y-0.5">
           {section.label && (
@@ -121,6 +126,42 @@ export function AppNav({ sections, onNavigate }: { sections: NavSection[]; onNav
           })}
         </div>
       ))}
+    </nav>
+  );
+}
+
+/**
+ * Tabs across the top of the settings pages: the sidebar has one way in, and
+ * these move between them. Scrolls sideways on a phone rather than wrapping.
+ */
+export function SettingsTabs({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  // Personal pages under /settings (your password) aren't lab settings: no tabs.
+  if (!items.some((item) => isActive(pathname, item))) return null;
+  return (
+    <nav className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+      <ul className="flex w-max gap-1 rounded-xl border bg-card p-1 shadow-[var(--shadow-soft)]">
+        {items.map((item) => {
+          const Icon = item.icon ? ICONS[item.icon] : null;
+          const active = isActive(pathname, item);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors",
+                  "hover:bg-muted hover:text-foreground",
+                  active && "bg-primary/10 font-medium text-foreground"
+                )}
+              >
+                {Icon && <Icon className={cn("size-4", active ? "text-primary" : "text-muted-foreground/70")} />}
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

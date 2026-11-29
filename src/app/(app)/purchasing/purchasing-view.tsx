@@ -32,7 +32,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/translate";
-import { en } from "@/i18n/messages/en";
+import type { Messages } from "@/i18n/messages/en";
 
 type Status = "requested" | "approved" | "ordered" | "received" | "rejected";
 
@@ -51,7 +51,7 @@ export interface PurchaseRow {
   createdAt: string;
 }
 
-type Step = keyof typeof en.purchasing.steps;
+type Step = keyof Messages["purchasing"]["steps"];
 
 const NEXT_STEPS: Record<string, { to: Status; label: Step; variant?: "outline" }[]> = {
   requested: [
@@ -68,7 +68,7 @@ const NEXT_STEPS: Record<string, { to: Status; label: Step; variant?: "outline" 
 };
 
 function purchaseStatus(t: T, status: string) {
-  return status in en.purchasing.statuses
+  return t.has(`purchasing.statuses.${status}`)
     ? t(`purchasing.statuses.${status as Status}`)
     : status;
 }

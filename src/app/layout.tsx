@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { PwaProvider } from "@/components/pwa";
 import { ThemeProvider } from "next-themes";
 import { getLocale } from "@/i18n/server";
+import { getMessages } from "@/i18n/messages";
 import { dirOf } from "@/i18n/config";
 import { I18nProvider } from "@/i18n/client";
 
@@ -15,9 +16,12 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
+// Only record IDs and codes use the mono face; fetch it when a page shows one
+// rather than preloading it on every page.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 // Persian script; Latin text inside Persian pages (IDs, units) still falls
@@ -65,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       )}
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <I18nProvider locale={locale}>
+          <I18nProvider locale={locale} messages={getMessages(locale)}>
             <PwaProvider />
             {children}
             <Toaster richColors position={dirOf(locale) === "rtl" ? "bottom-left" : "bottom-right"} />

@@ -19,6 +19,8 @@ export type T = ((key: MessageKey, vars?: Vars) => string) & {
   num: (n: number) => string;
   /** A 0–1 fraction as a whole percentage — "۷۸٪" in Persian. */
   pct: (fraction: number) => string;
+  /** Whether the dictionary has this key — for labels of values that may be unknown. */
+  has: (key: string) => boolean;
 };
 
 /** Unicode left-to-right isolate, and its closing pop. */
@@ -59,6 +61,10 @@ export function createT(locale: Locale, messages: Messages): T {
     locale,
     num: (n: number) => numbers.format(n),
     pct: (fraction: number) => percent.format(fraction),
+    has: (key: string) => {
+      const node = lookup(messages, key.split("."));
+      return typeof node === "string" || (!!node && typeof node === "object" && "other" in node);
+    },
   });
 }
 

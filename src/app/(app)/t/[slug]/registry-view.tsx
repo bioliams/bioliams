@@ -1,7 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/empty-state";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MapPin } from "lucide-react";
@@ -32,8 +32,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EntityDialog } from "@/components/entity-dialog";
-import { CsvImportDialog } from "@/components/csv-import-dialog";
+import dynamic from "next/dynamic";
+
+// The register and import dialogs (and the CSV parser) download the first time
+// someone opens them, not with every list page.
+const EntityDialog = dynamic(() => import("@/components/entity-dialog").then((m) => m.EntityDialog));
+const CsvImportDialog = dynamic(() => import("@/components/csv-import-dialog").then((m) => m.CsvImportDialog));
 import { formatFieldValue } from "@/lib/format-field";
 import { PageHeader } from "@/components/page-header";
 import { saveViewAction, deleteViewAction } from "./view-actions";
@@ -129,6 +133,23 @@ export function RegistryView({
   const [search, setSearch] = useState(filters.q);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // Off the first load, but fetched once the page is idle: ready on first click,
+  // and cached by the service worker so registering still works offline.
+  useEffect(() => {
+    const load = () => {
+      void import("@/components/entity-dialog");
+      void import("@/components/csv-import-dialog");
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(load, 2000);
+    return () => clearTimeout(id);
+  }, []);
+  // Mounted from the first open on, so closing animates and the form keeps its place.
+  const [dialogUsed, setDialogUsed] = useState(false);
+  const [importUsed, setImportUsed] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [viewName, setViewName] = useState("");
@@ -303,7 +324,10 @@ export function RegistryView({
         actions={
           <>
           {canWrite && (
-            <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <Button variant="outline" onClick={() => {
+                setImportUsed(true);
+                setImportOpen(true);
+              }}>
               {t("registry.import")}
             </Button>
           )}
@@ -320,7 +344,12 @@ export function RegistryView({
             </DropdownMenuContent>
           </DropdownMenu>
           {canWrite && (
-            <Button onClick={() => setDialogOpen(true)}>
+            <Button
+              onClick={() => {
+                setDialogUsed(true);
+                setDialogOpen(true);
+              }}
+            >
               {t("registry.register", { type: type.name })}
             </Button>
           )}
@@ -553,18 +582,22 @@ export function RegistryView({
         </DialogContent>
       </Dialog>
 
-      <EntityDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        type={type}
-        locations={locations}
-      />
-      <CsvImportDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        typeSlug={type.slug}
-        fields={type.fields}
-      />
+      {dialogUsed && (
+        <EntityDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          type={type}
+          locations={locations}
+        />
+      )}
+      {importUsed && (
+        <CsvImportDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          typeSlug={type.slug}
+          fields={type.fields}
+        />
+      )}
     </div>
   );
 }

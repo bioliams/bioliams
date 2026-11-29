@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo } from "react";
 import { Direction } from "radix-ui";
 import { dirOf, type Locale } from "./config";
 import { createT, type T } from "./translate";
-import { getMessages } from "./messages";
+import type { Messages } from "./messages/en";
 
 const I18nContext = createContext<T | null>(null);
 
@@ -12,8 +12,17 @@ const I18nContext = createContext<T | null>(null);
  * Gives client components the visitor's language, and tells Radix menus,
  * dialogs and sheets which way the page reads so they open on the right side.
  */
-export function I18nProvider({ locale, children }: { locale: Locale; children: React.ReactNode }) {
-  const t = useMemo(() => createT(locale, getMessages(locale)), [locale]);
+export function I18nProvider({
+  locale,
+  messages,
+  children,
+}: {
+  locale: Locale;
+  /** Only the reader's own dictionary, handed over by the server. */
+  messages: Messages;
+  children: React.ReactNode;
+}) {
+  const t = useMemo(() => createT(locale, messages), [locale, messages]);
   return (
     <I18nContext.Provider value={t}>
       <Direction.Provider dir={dirOf(locale)}>{children}</Direction.Provider>

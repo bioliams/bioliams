@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { FieldDef } from "@/db/schema/lims";
 import { Button } from "@/components/ui/button";
 import { Pencil, Split, Trash2 } from "lucide-react";
-import { EntityDialog } from "@/components/entity-dialog";
-import { SplitDialog } from "./split-dialog";
 import { deleteEntityAction } from "@/app/(app)/t/[slug]/actions";
 import { useT } from "@/i18n/client";
+
+// Edit and split forms load after the page, not with it (see the effect below).
+const EntityDialog = dynamic(() => import("@/components/entity-dialog").then((m) => m.EntityDialog));
+const SplitDialog = dynamic(() => import("./split-dialog").then((m) => m.SplitDialog));
 
 export function EntityDetailActions({
   type,
@@ -41,6 +44,23 @@ export function EntityDetailActions({
   const [editOpen, setEditOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [editUsed, setEditUsed] = useState(false);
+  const [splitUsed, setSplitUsed] = useState(false);
+
+  // Fetched once the page is idle: ready on first click, and cached by the
+  // service worker so editing still works offline.
+  useEffect(() => {
+    const load = () => {
+      void import("@/components/entity-dialog");
+      void import("./split-dialog");
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(load, 2000);
+    return () => clearTimeout(id);
+  }, []);
 
   async function handleDelete() {
     if (!confirming) {
@@ -59,11 +79,23 @@ export function EntityDetailActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" onClick={() => setEditOpen(true)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setEditUsed(true);
+          setEditOpen(true);
+        }}
+      >
         <Pencil className="size-4" />
         {t("common.edit")}
       </Button>
-      <Button variant="outline" onClick={() => setSplitOpen(true)}>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setSplitUsed(true);
+          setSplitOpen(true);
+        }}
+      >
         <Split className="size-4" />
         {t("record.actionsBar.split")}
       </Button>
@@ -76,24 +108,28 @@ export function EntityDetailActions({
         <Trash2 className="size-4" />
         {confirming ? t("record.actionsBar.confirmDelete") : t("common.delete")}
       </Button>
-      <EntityDialog
-        key={`${entity.id}-${editOpen}`}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        type={type}
-        locations={locations}
-        entity={entity}
-      />
-      <SplitDialog
-        open={splitOpen}
-        onOpenChange={setSplitOpen}
-        entityId={entity.id}
-        entityName={entity.name}
-        slug={type.slug}
-        unit={stock?.unit ?? null}
-        available={stock?.quantity ?? null}
-        locations={locations}
-      />
+      {editUsed && (
+        <EntityDialog
+          key={`${entity.id}-${editOpen}`}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          type={type}
+          locations={locations}
+          entity={entity}
+        />
+      )}
+      {splitUsed && (
+        <SplitDialog
+          open={splitOpen}
+          onOpenChange={setSplitOpen}
+          entityId={entity.id}
+          entityName={entity.name}
+          slug={type.slug}
+          unit={stock?.unit ?? null}
+          available={stock?.quantity ?? null}
+          locations={locations}
+        />
+      )}
     </div>
   );
 }

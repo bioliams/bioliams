@@ -24,13 +24,22 @@ import type { FreezerSummary } from "@/lib/services/overview";
 /** The band at the top: who you are, what day it is, and the three things people come to do. */
 export async function Welcome({ name }: { name: string }) {
   const t = await getT();
-  const today = new Intl.DateTimeFormat(intlTag(t.locale), {
+  const dayFormat = new Intl.DateTimeFormat(intlTag(t.locale), {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: t.locale === "fa" ? "Asia/Tehran" : undefined,
-  }).format(new Date());
+  });
+  // ICU's long Persian pattern comes out as "۱۴۰۵ آذر ۸, یکشنبه"; put the
+  // parts in the order people write them: "یکشنبه، ۸ آذر ۱۴۰۵".
+  const today =
+    t.locale === "fa"
+      ? (() => {
+          const p = Object.fromEntries(dayFormat.formatToParts(new Date()).map((x) => [x.type, x.value]));
+          return `${p.weekday}، ${p.day} ${p.month} ${p.year}`;
+        })()
+      : dayFormat.format(new Date());
   const first = name.trim().split(/\s+/)[0] ?? name;
   const actions = [
     { href: "/inventory/use", label: t("nav.useStock"), Icon: FlaskConical },
@@ -130,7 +139,7 @@ export async function WaitingOnYou({ waiting }: { waiting: Waiting }) {
                 <Icon className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-2xl font-semibold leading-none tracking-tight tabular-nums">{n}</span>
+                <span className="block text-2xl font-semibold leading-none tracking-tight tabular-nums">{t.num(n)}</span>
                 <span className="mt-1 block truncate text-sm text-muted-foreground">{label}</span>
               </span>
               <ArrowUpRight className="size-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-foreground rtl:-scale-x-100" />
@@ -181,7 +190,7 @@ export async function StockHealth({
         <CardTitle className="text-base">{t("dashboard.health.title")}</CardTitle>
         {total > 0 && (
           <span className="text-sm text-muted-foreground">
-            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">{healthy}%</span>{" "}
+            <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">{t.pct(healthy / 100)}</span>{" "}
             {t("dashboard.health.healthy")}
           </span>
         )}
@@ -204,7 +213,7 @@ export async function StockHealth({
                 .map((p) => (
                   <span key={p.key} className="flex items-center gap-1.5">
                     <span className={cn("size-2.5 rounded-full", p.color)} />
-                    {p.label} <span className="font-medium text-foreground tabular-nums">{p.n}</span>
+                    {p.label} <span className="font-medium text-foreground tabular-nums">{t.num(p.n)}</span>
                   </span>
                 ))}
             </div>
@@ -264,7 +273,7 @@ export async function Freezers({ freezers, className }: { freezers: FreezerSumma
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="truncate text-sm font-medium">{f.name}</p>
-                          {f.wells > 0 && <span className="text-xs tabular-nums text-muted-foreground">{Math.round(fill * 100)}%</span>}
+                          {f.wells > 0 && <span className="text-xs tabular-nums text-muted-foreground">{t.pct(fill)}</span>}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {f.wells > 0

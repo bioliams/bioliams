@@ -211,12 +211,12 @@ export function UseStockView({ items, usage }: { items: UsableItem[]; usage: Usa
                 </div>
 
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-semibold tabular-nums">
-                    {tidy(item.quantity)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {t("inventory.use.available", { unit: item.unit })}
-                  </span>
+                  {/* Amount and unit read as one left-to-right unit in either language. */}
+                  <bdi dir="ltr" className="flex items-baseline gap-1.5">
+                    <span className="text-2xl font-semibold tabular-nums">{tidy(item.quantity)}</span>
+                    <span className="text-sm text-muted-foreground">{item.unit}</span>
+                  </bdi>
+                  <span className="text-sm text-muted-foreground">{t("inventory.use.available")}</span>
                 </div>
                 {item.minThreshold !== null && (
                   <p className="text-xs text-muted-foreground">

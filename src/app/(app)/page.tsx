@@ -85,7 +85,7 @@ export default async function DashboardPage() {
                   aria-hidden
                 />
                 <p className="text-sm text-muted-foreground">{c.name}</p>
-                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{c.total}</p>
+                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{t.num(c.total)}</p>
                 <span
                   className="pointer-events-none absolute -bottom-6 -end-6 size-20 rounded-full opacity-10 transition-opacity group-hover:opacity-20"
                   style={{ backgroundColor: c.color ?? "#64748b" }}
@@ -143,7 +143,7 @@ export default async function DashboardPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-semibold tabular-nums">{stat.value}</p>
+                <p className="text-3xl font-semibold tabular-nums">{typeof stat.value === "number" ? t.num(stat.value) : stat.value}</p>
               </CardContent>
             </Card>
           );

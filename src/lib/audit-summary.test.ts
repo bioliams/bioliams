@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { summariseAudit } from "./audit-summary";
+import { createT } from "@/i18n/translate";
+import { fa as faMessages } from "@/i18n/messages/fa";
+import { formatFieldValue } from "./format-field";
 
 describe("summariseAudit", () => {
   it("spells out what was used and what is left", () => {
@@ -89,5 +92,33 @@ describe("biobank summaries", () => {
         after: { status: "ready", note: "Front desk" },
       })
     ).toBe("Status: processing → ready · note: Front desk");
+  });
+});
+
+describe("record creation in the history", () => {
+  it("names fields by their labels and shows dates in the reader's calendar", () => {
+    const fa = createT("fa", faMessages);
+    const summary = summariseAudit(
+      "entity.create",
+      { after: { name: "PT-014", data: { volume: 120, collection_date: "2026-06-02" } } },
+      fa,
+      { volume: "حجم", collection_date: "تاریخ نمونه‌گیری" }
+    );
+    expect(summary).toContain("حجم: 120");
+    expect(summary).toContain("تاریخ نمونه‌گیری: ۱۲ خرداد ۱۴۰۵");
+    expect(summary).not.toContain("collection_date");
+  });
+});
+
+describe("numbers and dates in Persian", () => {
+  const fa = createT("fa", faMessages);
+
+  it("writes counts and percentages in Persian digits", () => {
+    expect(fa.num(162)).toBe("۱۶۲");
+    expect(fa.pct(0.78)).toBe("۷۸٪");
+  });
+
+  it("shows a date field in the Solar Hijri calendar", () => {
+    expect(formatFieldValue({ key: "d", label: "d", type: "date" }, "2026-06-02", fa)).toBe("۱۲ خرداد ۱۴۰۵");
   });
 });

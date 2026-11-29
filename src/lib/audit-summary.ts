@@ -7,6 +7,7 @@
 
 import { createT, type T } from "@/i18n/translate";
 import { en } from "@/i18n/messages/en";
+import { intlTag } from "@/i18n/config";
 
 const englishT = createT("en", en);
 
@@ -29,6 +30,12 @@ function show(value: unknown, t: T = englishT): string {
   if (value === null || value === undefined || value === "") return t("audit.empty");
   if (Array.isArray(value)) return value.length === 0 ? t("audit.empty") : value.join(", ");
   if (isRecord(value)) return JSON.stringify(value);
+  // Date fields are stored as ISO days; show them in the reader's calendar.
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Intl.DateTimeFormat(intlTag(t.locale), { dateStyle: "medium", timeZone: "UTC" }).format(
+      new Date(`${value}T00:00:00Z`)
+    );
+  }
   return String(value);
 }
 
@@ -146,9 +153,10 @@ export function summariseAudit(
     case "entity.create":
     case "biobank.request": {
       const after = flatten(diff.after);
+      const labels = { ...builtInLabels(t), ...fieldLabels };
       const fields = Object.entries(after)
         .filter(([, value]) => value !== null && value !== undefined && value !== "")
-        .map(([k, value]) => `${k}: ${v(value)}`);
+        .map(([k, value]) => `${labels[k] ?? k}: ${v(value)}`);
       return truncate(fields, t);
     }
     default:

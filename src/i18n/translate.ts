@@ -13,7 +13,13 @@ type Paths<T, P extends string = ""> = {
 
 export type MessageKey = Paths<Messages>;
 export type Vars = Record<string, string | number | null | undefined>;
-export type T = ((key: MessageKey, vars?: Vars) => string) & { locale: Locale };
+export type T = ((key: MessageKey, vars?: Vars) => string) & {
+  locale: Locale;
+  /** A count in the locale's digits — "۱۲" in Persian. */
+  num: (n: number) => string;
+  /** A 0–1 fraction as a whole percentage — "۷۸٪" in Persian. */
+  pct: (fraction: number) => string;
+};
 
 /** Unicode left-to-right isolate, and its closing pop. */
 const LRI = "\u2066";
@@ -48,7 +54,12 @@ export function createT(locale: Locale, messages: Messages): T {
       return typeof v === "number" ? numbers.format(v) : v;
     });
   };
-  return Object.assign(fn, { locale });
+  const percent = new Intl.NumberFormat(intlTag(locale), { style: "percent", maximumFractionDigits: 0 });
+  return Object.assign(fn, {
+    locale,
+    num: (n: number) => numbers.format(n),
+    pct: (fraction: number) => percent.format(fraction),
+  });
 }
 
 /**

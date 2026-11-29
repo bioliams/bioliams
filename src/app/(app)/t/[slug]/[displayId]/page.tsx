@@ -138,9 +138,17 @@ export default async function EntityDetailPage({
               </Field>
               <Field label={t("common.location")}>
                 {locationPath.length > 0 ? (
-                  <span>
-                    {locationPath.map((l) => l.name).join(" › ")}
-                    {well && <span className="ms-1 font-mono text-xs">[{well}]</span>}
+                  <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+                    {locationPath.map((l, i) => (
+                      <span key={l.id} className="inline-flex items-baseline gap-x-1.5">
+                        {/* "›" is a mirrored character: it points along the reading direction in both languages. */}
+                        {i > 0 && <span className="text-muted-foreground">›</span>}
+                        <bdi>{l.name}</bdi>
+                        {well && i === locationPath.length - 1 && (
+                          <bdi className="font-mono text-xs text-muted-foreground">{well}</bdi>
+                        )}
+                      </span>
+                    ))}
                   </span>
                 ) : (
                   "—"

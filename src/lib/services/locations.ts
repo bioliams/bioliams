@@ -4,6 +4,7 @@ import { db, type Tx } from "@/db";
 import { locations, entities, entityTypes } from "@/db/schema";
 import { logAudit } from "@/lib/audit";
 import { ServiceError } from "@/lib/service-error";
+import { backupsAfterMain } from "@/lib/place-order";
 import { MAX_GRID_COLS, MAX_GRID_ROWS, positionProblem } from "@/lib/well";
 
 export type LocationKind = "site" | "room" | "freezer" | "shelf" | "rack" | "box";
@@ -61,7 +62,9 @@ export async function getLocationTree(orgId: string): Promise<LocationNode[]> {
     if (parent) parent.children.push(node);
     else roots.push(node);
   }
-  return roots;
+  const order = (list: LocationNode[]): LocationNode[] =>
+    backupsAfterMain(list).map((n) => ({ ...n, children: order(n.children) }));
+  return order(roots);
 }
 
 export async function getLocation(orgId: string, id: string, tx: Tx = db) {

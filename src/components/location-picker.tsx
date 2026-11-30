@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { kindLabel } from "@/i18n/labels";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { backupsAfterMain } from "@/lib/place-order";
 
 export interface PickerLocation {
   id: string;
@@ -15,6 +16,8 @@ export interface PickerLocation {
   parentId: string | null;
   gridRows: number | null;
   gridCols: number | null;
+  /** In a backup freezer: the place it copies — listed right under it. */
+  mirrorOfId?: string | null;
 }
 
 interface Node extends PickerLocation {
@@ -65,12 +68,13 @@ export function LocationPicker({
       if (parent) parent.children.push(n);
       else roots.push(n);
     }
-    const sort = (list: Node[]) => {
+    const sort = (list: Node[]): Node[] => {
       list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-      list.forEach((n) => sort(n.children));
+      const ordered = backupsAfterMain(list);
+      ordered.forEach((n) => (n.children = sort(n.children)));
+      return ordered;
     };
-    sort(roots);
-    return { roots, byId };
+    return { roots: sort(roots), byId };
   }, [locations, exclude]);
 
   const pathOf = (locId: string) => {

@@ -138,6 +138,8 @@ export default async function EntityDetailPage({
             id: l.id,
             name: l.name,
             kind: l.kind,
+            parentId: l.parentId,
+            mirrorOfId: l.mirrorOfId,
             gridRows: l.gridRows,
             gridCols: l.gridCols,
           }))}
@@ -215,6 +217,8 @@ export default async function EntityDetailPage({
               id: l.id,
               name: l.name,
               kind: l.kind,
+              parentId: l.parentId,
+              mirrorOfId: l.mirrorOfId,
               gridRows: l.gridRows,
               gridCols: l.gridCols,
             }))}

@@ -33,7 +33,9 @@ import { getOccupancyAction } from "@/app/(app)/locations/actions";
 import { nextFreeWell } from "@/lib/well";
 import { nextName } from "@/lib/next-name";
 import { cn } from "@/lib/utils";
-import { kindLabel, statusLabel } from "@/i18n/labels";
+import { statusLabel } from "@/i18n/labels";
+import { LocationPicker } from "@/components/location-picker";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const NO_LOCATION = "__none__";
 const DETAILS_KEY = "biolims:register-details";
@@ -46,6 +48,8 @@ interface EntityDialogProps {
     id: string;
     name: string;
     kind: string;
+    parentId: string | null;
+    mirrorOfId: string | null;
     gridRows: number | null;
     gridCols: number | null;
   }[];
@@ -83,6 +87,8 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
   const [zeroPoint, setZeroPoint] = useState("0");
   const [lot, setLot] = useState("");
   const [aliquots, setAliquots] = useState<AliquotDraft[]>([]);
+  // Into a freezer with a backup: halve it, the other half to the same well there.
+  const [withBackup, setWithBackup] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   // Optional fields wait behind "More details" on phones. On a desktop there's
@@ -125,6 +131,15 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
       ? { rows: selectedLocation.gridRows, cols: selectedLocation.gridCols }
       : null;
 
+  const twin = !editing && locationId !== NO_LOCATION ? locations.find((l) => l.mirrorOfId === locationId) : undefined;
+  const backupFreezer = (() => {
+    for (let at = twin; at; at = locations.find((l) => l.id === at!.parentId)) {
+      if (at.kind === "freezer") return at;
+    }
+    return twin;
+  })();
+  const backingUp = Boolean(twin) && withBackup;
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
@@ -165,6 +180,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
               quantity: type.isInventory ? a.quantity : null,
             };
           }),
+          { backup: backingUp },
         ], t("offline.labels.register", { what: `${type.name}: ${name}` }));
 
     setPending(false);
@@ -214,8 +230,12 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
     setName((n) => nextName(n));
     setAliquots([]);
     if (grid && locationId !== NO_LOCATION) {
-      const occupancy = await getOccupancyAction(locationId);
-      const taken = [...(occupancy.value ?? []), ...(justPlaced ? [justPlaced] : [])];
+      // With a backup, the next well must be free in both boxes.
+      const [occupancy, twinOccupancy] = await Promise.all([
+        getOccupancyAction(locationId),
+        backingUp && twin ? getOccupancyAction(twin.id) : Promise.resolve({ value: [] }),
+      ]);
+      const taken = [...(occupancy.value ?? []), ...(twinOccupancy.value ?? []), ...(justPlaced ? [justPlaced] : [])];
       setPosition(nextFreeWell(grid.rows, grid.cols, taken, justPlaced));
       setOccupancyKey((k) => k + 1);
     } else {
@@ -300,26 +320,16 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
           <Section title={t("record.dialog.sectionWhere")}>
             <div className="space-y-2">
               <Label htmlFor="entity-location">{t("common.location")}</Label>
-              <Select
-                value={locationId}
-                onValueChange={(value) => {
-                  setLocationId(value);
+              <LocationPicker
+                id="entity-location"
+                locations={locations}
+                value={locationId === NO_LOCATION ? null : locationId}
+                onChange={(value) => {
+                  setLocationId(value ?? NO_LOCATION);
                   setPosition(null);
                 }}
-              >
-                <SelectTrigger id="entity-location" className="w-full">
-                  <SelectValue placeholder={t("record.dialog.unassigned")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_LOCATION}>{t("record.dialog.unassigned")}</SelectItem>
-                  {locations.map((l) => (
-                    <SelectItem key={l.id} value={l.id}>
-                      {l.name} ({kindLabel(t, l.kind)}
-                      {l.gridRows && l.gridCols ? ` · ${l.gridRows}×${l.gridCols}` : ""})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                noneLabel={t("record.dialog.unassigned")}
+              />
             </div>
 
             {grid && (
@@ -332,6 +342,7 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                   value={position}
                   onChange={setPosition}
                   entityId={entity?.id}
+                  alsoLocationId={backingUp ? twin?.id : undefined}
                   refreshKey={occupancyKey}
                   reserved={aliquots.flatMap((a, i) =>
                     a.position && a.locationId === locationId
@@ -341,6 +352,22 @@ export function EntityDialog({ open, onOpenChange, type, locations, entity }: En
                 />
                 {errors.position && <p className="text-xs text-red-600">{errors.position}</p>}
               </div>
+            )}
+
+            {twin && (
+              <label className="flex items-start gap-2 rounded-lg border border-dashed p-2.5 text-sm">
+                <Checkbox
+                  className="mt-0.5"
+                  checked={withBackup}
+                  onCheckedChange={(v) => setWithBackup(v === true)}
+                />
+                <span>
+                  <span className="font-medium">{t("record.backup.label")}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t("record.backup.help", { freezer: backupFreezer?.name ?? twin.name })}
+                  </span>
+                </span>
+              </label>
             )}
           </Section>
 

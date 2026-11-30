@@ -74,6 +74,8 @@ export default async function RegistryPage({
         id: l.id,
         name: l.name,
         kind: l.kind,
+        parentId: l.parentId,
+        mirrorOfId: l.mirrorOfId,
         gridRows: l.gridRows,
         gridCols: l.gridCols,
       }))}

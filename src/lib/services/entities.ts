@@ -7,7 +7,7 @@ import { logAudit } from "@/lib/audit";
 import { validateEntityData } from "@/lib/entity-schema";
 import { ServiceError } from "@/lib/service-error";
 import { projectScope } from "./projects";
-import { assertPositionAvailable } from "./locations";
+import { assertPositionAvailable, getLocation, getOccupiedPositions, getTwin } from "./locations";
 import { wellLabel } from "@/lib/well";
 import { parseExpiryDate } from "@/lib/stock-alerts";
 
@@ -159,6 +159,48 @@ export interface AliquotInput {
   positionCol?: number | null;
   /** How much goes into this aliquot, for stock-tracked types. */
   quantity?: string | null;
+  /** Its own name, instead of "<parent> aliquot n". */
+  name?: string;
+}
+
+/**
+ * The backup half of a sample going into a freezer that has a backup: the
+ * same rack, box and well in the backup freezer, and half of what was
+ * registered (the main tube keeps the other half). Throws, naming the backup
+ * box, when that well is already taken there — both copies sit at the same
+ * address or neither is registered.
+ */
+export async function backupHalf(
+  orgId: string,
+  input: CreateEntityInput,
+  backupName: string
+): Promise<{ main: CreateEntityInput; backup: AliquotInput }> {
+  if (!input.locationId) {
+    throw new ServiceError("Pick a place before making a backup copy", 400, { location: "Pick a place" });
+  }
+  const twin = await getTwin(orgId, input.locationId);
+  if (!twin) {
+    throw new ServiceError("This place has no copy in a backup freezer", 400, {
+      location: "No backup copy of this place",
+    });
+  }
+  const row = input.positionRow ?? null;
+  const col = input.positionCol ?? null;
+  if (row != null && col != null) {
+    const taken = (await getOccupiedPositions(orgId, twin.id)).find((o) => o.row === row && o.col === col);
+    if (taken) {
+      throw new ServiceError("Validation failed", 400, {
+        position: `In the backup freezer, ${twin.name} · ${wellLabel(row, col)} is already taken by ${taken.displayId}`,
+      });
+    }
+  }
+  const q = input.quantity == null ? "" : String(input.quantity).trim();
+  const half = q && Number(q) > 0 ? String(Number(q) / 2) : q || null;
+  await getLocation(orgId, twin.id); // same org, still there
+  return {
+    main: { ...input, ...(half != null ? { quantity: half } : {}) },
+    backup: { name: backupName, locationId: twin.id, positionRow: row, positionCol: col, quantity: half },
+  };
 }
 
 /**
@@ -201,14 +243,16 @@ export async function createEntityWithAliquots(
   return db.transaction(async (tx) => {
     const parent = await createEntity(orgId, actorId, input, tx);
     const children = [];
-    for (const [i, a] of aliquots.entries()) {
+    // Named tubes (a backup copy) don't take a number from the aliquots.
+    let n = 0;
+    for (const a of aliquots) {
       children.push(
         await createEntity(
           orgId,
           actorId,
           {
             ...input,
-            name: `${parent.name} ${aliquotWord(i + 1)}`,
+            name: a.name ?? `${parent.name} ${aliquotWord(++n)}`,
             parentId: parent.id,
             locationId: a.locationId ?? null,
             positionRow: a.positionRow ?? null,

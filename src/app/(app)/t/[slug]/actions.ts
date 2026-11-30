@@ -6,6 +6,7 @@ import { requireCan, can } from "@/lib/permissions";
 import {
   createEntity,
   createEntityWithAliquots,
+  backupHalf,
   updateEntity,
   deleteEntity,
   ServiceError,
@@ -21,22 +22,31 @@ import { translateServerMessage } from "@/i18n/server-errors";
 export async function createEntityAction(
   input: CreateEntityInput,
   /** Aliquots registered with it, each in its own place. */
-  aliquots: AliquotInput[] = []
+  aliquots: AliquotInput[] = [],
+  /** Halve it into the backup freezer, same rack, box and well. */
+  options: { backup?: boolean } = {}
 ): Promise<ActionResult<string>> {
   const ctx = await requireOrg();
   const t = await getT();
   try {
     requireCan(ctx, "records:write");
-    const row = aliquots.length
+    let main = input;
+    let all = aliquots;
+    if (options.backup) {
+      const half = await backupHalf(ctx.orgId, input, `${input.name.trim()} — ${t("record.backup.suffix")}`);
+      main = half.main;
+      all = [half.backup, ...aliquots];
+    }
+    const row = all.length
       ? (
-          await createEntityWithAliquots(ctx.orgId, ctx.userId, input, aliquots, (n) =>
+          await createEntityWithAliquots(ctx.orgId, ctx.userId, main, all, (n) =>
             t("record.aliquots.number", { n })
           )
         ).parent
-      : await createEntity(ctx.orgId, ctx.userId, input);
+      : await createEntity(ctx.orgId, ctx.userId, main);
     revalidatePath(`/t/${input.typeSlug}`);
     revalidatePath("/");
-    if (aliquots.length) revalidatePath("/locations");
+    if (all.length) revalidatePath("/locations");
     return { ok: true, value: row.displayId };
   } catch (err) {
     return actionError(err);

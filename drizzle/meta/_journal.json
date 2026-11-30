@@ -99,6 +99,13 @@
       "when": 1795847191941,
       "tag": "0013_custom_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796035590278,
+      "tag": "0014_backup_freezer",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import {
 import { logAudit } from "@/lib/audit";
 import { createEntity, ServiceError } from "./entities";
 import { formatExpiryDate, parseExpiryDate } from "@/lib/stock-alerts";
+import { wellLabel } from "@/lib/well";
 
 /** Whether any stock movement was ever recorded against the item. */
 export const hasMovements = () =>
@@ -212,6 +213,7 @@ export async function updateInventory(
       unit: row.unit,
       actorId,
     });
+    await settleStockStatus(db, orgId, actorId, entityId, row);
   }
   return row;
 }
@@ -327,6 +329,7 @@ async function consumeOne(
     unit: row.unit,
     actorId,
   });
+  await settleStockStatus(tx, orgId, actorId, entityId, row);
 
   await logAudit(
     {
@@ -448,6 +451,7 @@ async function moveStock(
     note,
     actorId,
   });
+  await settleStockStatus(db, orgId, actorId, entityId, row);
 
   await logAudit({
     orgId,
@@ -663,6 +667,12 @@ export async function setCustody(
         note: note ?? null,
         actorId,
       });
+    }
+    // Checked back in with nothing left of what went out: it was used up.
+    // (Only when an amount went out, so custody-only check-ins of records
+    // that were never counted don't read as empty.)
+    if (action === "checkin" && level && (raw || outBefore > 0)) {
+      await settleStockStatus(tx, orgId, actorId, entityId, level);
     }
 
     await logAudit(
@@ -885,4 +895,66 @@ export async function listRecentUsage(orgId: string, limit = 8) {
     .where(eq(inventoryEvents.organizationId, orgId))
     .orderBy(desc(inventoryEvents.createdAt))
     .limit(limit);
+}
+
+/**
+ * Keep a record's status and place in step with its stock level, after any
+ * movement. Used up (at or below its zero point, after holding stock): it is
+ * marked depleted and taken out of its box, so the well is free for the next
+ * tube and the storage view only shows what is really there. Where it was is
+ * kept in the audit entry. Back above zero (a return, a correction): it is
+ * active again; it gets a new place when someone puts it back.
+ */
+export async function settleStockStatus(
+  tx: Tx,
+  orgId: string,
+  actorId: string | null,
+  entityId: string,
+  level: { quantity: string; zeroPoint: string }
+) {
+  const [current] = await tx
+    .select({
+      displayId: entities.displayId,
+      name: entities.name,
+      status: entities.status,
+      locationId: entities.locationId,
+      positionRow: entities.positionRow,
+      positionCol: entities.positionCol,
+      locationName: locations.name,
+    })
+    .from(entities)
+    .leftJoin(locations, eq(entities.locationId, locations.id))
+    .where(and(eq(entities.organizationId, orgId), eq(entities.id, entityId)))
+    .limit(1);
+  if (!current) return;
+
+  const empty = Number(level.quantity) <= Number(level.zeroPoint);
+  if (empty) {
+    if (current.status === "depleted" && !current.locationId) return;
+    await tx
+      .update(entities)
+      .set({ status: "depleted", locationId: null, positionRow: null, positionCol: null, updatedAt: new Date() })
+      .where(and(eq(entities.organizationId, orgId), eq(entities.id, entityId)));
+    const well =
+      current.positionRow != null && current.positionCol != null
+        ? ` · ${wellLabel(current.positionRow, current.positionCol)}`
+        : "";
+    await logAudit(
+      {
+        orgId,
+        actorId,
+        action: "entity.depleted",
+        targetKind: "entity",
+        targetId: entityId,
+        targetLabel: `${current.displayId} ${current.name}`,
+        diff: current.locationName ? { from: `${current.locationName}${well}` } : undefined,
+      },
+      tx
+    );
+  } else if (current.status === "depleted") {
+    await tx
+      .update(entities)
+      .set({ status: "active", updatedAt: new Date() })
+      .where(and(eq(entities.organizationId, orgId), eq(entities.id, entityId)));
+  }
 }

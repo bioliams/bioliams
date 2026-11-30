@@ -22,7 +22,7 @@ import { setEntityProjectAction } from "@/app/(app)/settings/projects/actions";
 
 import { updateInventoryAction } from "@/app/(app)/inventory/actions";
 import { useT } from "@/i18n/client";
-import { kindLabel } from "@/i18n/labels";
+import { LocationPicker, type PickerLocation } from "@/components/location-picker";
 
 type Mode = "use" | "discard" | "return" | "transfer" | "settings" | "checkout" | "checkin" | null;
 
@@ -57,7 +57,7 @@ export function StockPanel({
   slug: string;
   displayId: string;
   stock: StockInfo | null;
-  locations: { id: string; name: string; kind: string }[];
+  locations: PickerLocation[];
   currentLocationId: string | null;
   custody: {
     holderName: string | null;
@@ -407,19 +407,14 @@ export function StockPanel({
             {mode === "transfer" && (
               <div className="space-y-1.5">
                 <Label htmlFor="stock-destination">{t("record.movements.newLocation")}</Label>
-                <select
+                <LocationPicker
                   id="stock-destination"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                >
-                  <option value="">{t("common.noLocation")}</option>
-                  {locations.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name} ({kindLabel(t, l.kind)})
-                    </option>
-                  ))}
-                </select>
+                  locations={locations}
+                  value={destination || null}
+                  onChange={(next) => setDestination(next ?? "")}
+                  noneLabel={t("common.noLocation")}
+                  className="h-9"
+                />
               </div>
             )}
 

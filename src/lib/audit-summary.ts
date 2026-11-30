@@ -119,6 +119,8 @@ export function summariseAudit(
     case "entity.transfer": {
       return diff.note ? `${v(diff.moved)} · ${v(diff.note)}` : v(diff.moved);
     }
+    case "entity.depleted":
+      return diff.from ? t("audit.depletedFrom", { from: v(diff.from) }) : "";
     case "results.save":
       return v(diff.results);
     case "analyte.defaults":

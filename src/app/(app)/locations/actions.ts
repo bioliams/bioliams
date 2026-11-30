@@ -6,6 +6,9 @@ import { requireCan } from "@/lib/permissions";
 import {
   createLocation,
   deleteLocation,
+  updateLocation,
+  pairBackupFreezer,
+  unpairBackupFreezer,
   getOccupiedPositions,
   type LocationKind,
 } from "@/lib/services/locations";
@@ -23,6 +26,48 @@ export async function createLocationAction(input: {
   try {
     requireCan(ctx, "storage:write");
     await createLocation(ctx.orgId, ctx.userId, input);
+    revalidatePath("/locations");
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function updateLocationAction(
+  id: string,
+  input: { name?: string; parentId?: string | null }
+): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx, "storage:write");
+    await updateLocation(ctx.orgId, ctx.userId, id, input);
+    revalidatePath("/locations");
+    return { ok: true };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function pairBackupAction(
+  mainId: string,
+  input: { backupId?: string | null; name?: string | null }
+): Promise<ActionResult<{ created: number }>> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx, "storage:write");
+    const { created } = await pairBackupFreezer(ctx.orgId, ctx.userId, mainId, input);
+    revalidatePath("/locations");
+    return { ok: true, value: { created } };
+  } catch (err) {
+    return actionError(err);
+  }
+}
+
+export async function unpairBackupAction(backupId: string): Promise<ActionResult> {
+  const ctx = await requireOrg();
+  try {
+    requireCan(ctx, "storage:write");
+    await unpairBackupFreezer(ctx.orgId, ctx.userId, backupId);
     revalidatePath("/locations");
     return { ok: true };
   } catch (err) {

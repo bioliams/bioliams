@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useT } from "@/i18n/client";
+import { cn } from "@/lib/utils";
 import { kindLabel } from "@/i18n/labels";
 import { PageHeader } from "@/components/page-header";
 import type { LocationNode, LocationKind } from "@/lib/services/locations";

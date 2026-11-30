@@ -126,6 +126,11 @@ const en = {
     recording: "Recording…",
     record: "Record",
   },
+  backup: {
+    suffix: "backup",
+    label: "Halve it into the backup freezer",
+    help: "Same rack, box and well in {freezer}; each tube gets half.",
+  },
   aliquots: {
     title: "Aliquots (optional)",
     help: "Register the tubes split from this sample now, each in its own place. They’re linked to it as children and get their own IDs and labels.",
@@ -296,6 +301,11 @@ const fa: typeof en = {
     settingsSaved: "تنظیمات موجودی ذخیره شد",
     recording: "در حال ثبت…",
     record: "ثبت",
+  },
+  backup: {
+    suffix: "پشتیبان",
+    label: "نصف آن در فریزر پشتیبان",
+    help: "همان رک، جعبه و خانه در {freezer}؛ هر لوله نصف مقدار را می‌گیرد.",
   },
   aliquots: {
     title: "الیکوت‌ها (اختیاری)",

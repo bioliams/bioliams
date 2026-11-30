@@ -35,6 +35,8 @@ export function EntityDetailActions({
     id: string;
     name: string;
     kind: string;
+    parentId: string | null;
+    mirrorOfId: string | null;
     gridRows: number | null;
     gridCols: number | null;
   }[];

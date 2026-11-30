@@ -75,9 +75,16 @@ export const locations = pgTable(
     }).notNull(),
     gridRows: integer("grid_rows"),
     gridCols: integer("grid_cols"),
+    /** In a backup freezer: the place in the main freezer this one copies.
+     *  Set on the backup freezer itself and on each of its racks and boxes. */
+    mirrorOfId: text("mirror_of_id"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("locations_org_idx").on(t.organizationId), index("locations_parent_idx").on(t.parentId)]
+  (t) => [
+    index("locations_org_idx").on(t.organizationId),
+    index("locations_parent_idx").on(t.parentId),
+    index("locations_mirror_idx").on(t.mirrorOfId),
+  ]
 );
 
 export const entities = pgTable(

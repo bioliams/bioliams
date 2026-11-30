@@ -29,6 +29,7 @@ export function PositionPicker({
   entityId,
   reserved = [],
   refreshKey = 0,
+  alsoLocationId,
 }: {
   locationId: string;
   rows: number;
@@ -41,25 +42,32 @@ export function PositionPicker({
   reserved?: { row: number; col: number; label: string }[];
   /** Bump to re-read which wells are taken (after saving into this box). */
   refreshKey?: number;
+  /** A second box whose taken wells count too — the backup copy of this one. */
+  alsoLocationId?: string;
 }) {
   const t = useT();
   // Keyed by location so a stale answer for the previous box is never shown.
   const [loaded, setLoaded] = useState<{ locationId: string; occupants: Occupant[] } | null>(null);
   const [failure, setFailure] = useState<{ locationId: string; message: string } | null>(null);
 
+  const loadKey = `${locationId}+${alsoLocationId ?? ""}`;
   useEffect(() => {
     let cancelled = false;
-    getOccupancyAction(locationId).then((result) => {
+    Promise.all([
+      getOccupancyAction(locationId),
+      alsoLocationId ? getOccupancyAction(alsoLocationId) : Promise.resolve({ ok: true, value: [] as Occupant[] }),
+    ]).then(([own, other]) => {
       if (cancelled) return;
-      if (result.error) setFailure({ locationId, message: result.error });
-      else setLoaded({ locationId, occupants: result.value ?? [] });
+      const error = own.error ?? ("error" in other ? other.error : undefined);
+      if (error) setFailure({ locationId: loadKey, message: error });
+      else setLoaded({ locationId: loadKey, occupants: [...(own.value ?? []), ...(other.value ?? [])] });
     });
     return () => {
       cancelled = true;
     };
-  }, [locationId, refreshKey]);
+  }, [locationId, alsoLocationId, loadKey, refreshKey]);
 
-  const occupants = loaded?.locationId === locationId ? loaded.occupants : null;
+  const occupants = loaded?.locationId === loadKey ? loaded.occupants : null;
   const taken = new Map<string, Occupant>();
   for (const o of occupants ?? []) {
     if (o.entityId !== entityId) taken.set(`${o.row}:${o.col}`, o);
@@ -70,7 +78,7 @@ export function PositionPicker({
   }
   const free = rows * cols - taken.size;
 
-  if (failure?.locationId === locationId) {
+  if (failure?.locationId === loadKey) {
     return (
       <p className="text-xs text-red-600">
         {t("record.position.loadFailed", { message: failure.message })}

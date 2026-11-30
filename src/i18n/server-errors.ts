@@ -36,6 +36,8 @@ const RULES: Rule[] = [
     to: biobankStatus(m[2], t),
   })],
   [/^Position is outside the (\d+)×(\d+) grid$/, "errors.outsideGrid", (m) => ({ rows: m[1], cols: m[2] })],
+  [/^In the backup freezer, (.+) · (\S+) is already taken by (\S+)$/, "errors.backupWellTaken",
+    (m) => ({ box: m[1], well: m[2], id: m[3] })],
   [/^(\S+) is already taken by (\S+)$/, "errors.wellTaken", (m) => ({ well: m[1], id: m[2] })],
   [/^Rows must be 1–(\d+)$/, "errors.rowsRange", (m) => ({ max: m[1] })],
   [/^Columns must be 1–(\d+)$/, "errors.colsRange", (m) => ({ max: m[1] })],

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useT } from "@/i18n/client";
+import { cn } from "@/lib/utils";
 import { kindLabel } from "@/i18n/labels";
 import { PageHeader } from "@/components/page-header";
 import type { LocationNode, LocationKind } from "@/lib/services/locations";
@@ -17,7 +18,11 @@ import {
   Grid3x3,
   Package,
   Trash2,
+  Pencil,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
+import { LocationPicker } from "@/components/location-picker";
 
 const KIND_ICONS: Record<LocationKind, React.ComponentType<{ className?: string }>> = {
   site: Building2,
@@ -47,7 +52,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createLocationAction, deleteLocationAction, assignPositionAction } from "./actions";
+import {
+  createLocationAction,
+  deleteLocationAction,
+  assignPositionAction,
+  updateLocationAction,
+  pairBackupAction,
+  unpairBackupAction,
+} from "./actions";
 import { MAX_GRID_COLS, MAX_GRID_ROWS, wellLabel } from "@/lib/well";
 
 const KINDS: LocationKind[] = ["site", "room", "freezer", "shelf", "rack", "box"];
@@ -83,6 +95,7 @@ export function LocationsView({
   const router = useRouter();
   const t = useT();
   const [addOpen, setAddOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   // Deleting a place asks twice: the first click arms it, the second does it.
   const [armed, setArmed] = useState<string | null>(null);
 
@@ -137,6 +150,11 @@ export function LocationsView({
                   {selected.name}
                   <span className="text-sm font-normal text-muted-foreground">{kindLabel(t, selected.kind)}</span>
                 </CardTitle>
+                <div className="flex items-center gap-1">
+                <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setEditOpen(true)}>
+                  <Pencil className="size-4" />
+                  {t("common.edit")}
+                </Button>
                 <Button
                   variant={armed === selected.id ? "destructive" : "ghost"}
                   size="sm"
@@ -146,9 +164,11 @@ export function LocationsView({
                   <Trash2 className="size-4" />
                   {armed === selected.id ? t("storage.confirmDelete") : t("common.delete")}
                 </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
+              <BackupBar tree={tree} selected={selected} />
               {selected.gridRows && selected.gridCols ? (
                 <BoxGrid selected={selected} />
               ) : (
@@ -171,6 +191,16 @@ export function LocationsView({
       </div>
 
       <AddLocationDialog open={addOpen} onOpenChange={setAddOpen} tree={tree} />
+      {selected && (
+        <EditLocationDialog
+          // Fresh form for each place opened.
+          key={selected.id}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          tree={tree}
+          location={selected}
+        />
+      )}
     </div>
   );
 }
@@ -185,14 +215,33 @@ function TreeNode({
   selectedId?: string;
 }) {
   const t = useT();
+  // Racks and boxes start folded, unless what's open is inside them.
+  const [open, setOpen] = useState(
+    () => !FOLDED_KINDS.has(node.kind) || (selectedId != null && selectedId !== node.id && contains(node, selectedId))
+  );
+  const hasChildren = node.children.length > 0;
+  const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li>
+      <div className="flex items-center" style={{ paddingInlineStart: `${depth * 14}px` }}>
+      {hasChildren ? (
+        <button
+          type="button"
+          aria-label={node.name}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+        >
+          <Chevron className={cn("size-3.5", !open && "rtl:-scale-x-100")} />
+        </button>
+      ) : (
+        <span className="size-6 shrink-0" />
+      )}
       <Link
         href={`/locations?id=${node.id}`}
-        className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted ${
+        className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted ${
           selectedId === node.id ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : ""
         }`}
-        style={{ paddingInlineStart: `${depth * 14 + 8}px` }}
         title={`${node.name} — ${kindLabel(t, node.kind)}`}
       >
         {(() => {
@@ -210,7 +259,8 @@ function TreeNode({
           </span>
         )}
       </Link>
-      {node.children.length > 0 && (
+      </div>
+      {hasChildren && open && (
         <ul>
           {node.children.map((child) => (
             <TreeNode key={child.id} node={child} depth={depth + 1} selectedId={selectedId} />
@@ -219,6 +269,12 @@ function TreeNode({
       )}
     </li>
   );
+}
+
+const FOLDED_KINDS = new Set(["rack", "box"]);
+
+function contains(node: LocationNode, id: string): boolean {
+  return node.children.some((c) => c.id === id || contains(c, id));
 }
 
 function ContentsList({ selected }: { selected: SelectedLocation }) {
@@ -494,7 +550,8 @@ function FragmentRow({
             }}
           >
             <span className="text-[9px] font-semibold text-white/90 drop-shadow">
-              {item.displayId.split("-")[1]?.replace(/^0+/, "") ?? ""}
+              {/* Numbered within this box, 1 at A1 — not the record's lab-wide number. */}
+              {row * cols + c + 1}
             </span>
           </Link>
         );
@@ -545,11 +602,232 @@ function PlacePicker({
   );
 }
 
-function flatten(nodes: LocationNode[], depth = 0): { id: string; label: string }[] {
-  return nodes.flatMap((n) => [
-    { id: n.id, label: `${"— ".repeat(depth)}${n.name}` },
-    ...flatten(n.children, depth + 1),
-  ]);
+/**
+ * Where this place stands in a main/backup freezer pair: which place it
+ * copies, which place copies it, or — for a freezer with neither — the way
+ * to give it a backup.
+ */
+function BackupBar({ tree, selected }: { tree: LocationNode[]; selected: { id: string; name: string; kind: string } }) {
+  const router = useRouter();
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const places = flatPlaces(tree);
+  const self = places.find((p) => p.id === selected.id);
+  const original = self?.mirrorOfId ? places.find((p) => p.id === self.mirrorOfId) : undefined;
+  const copy = places.find((p) => p.mirrorOfId === selected.id);
+
+  async function stop() {
+    const result = await unpairBackupAction(selected.id);
+    if (result.error) toast.error(result.error);
+    else {
+      toast.success(t("storage.backupStopped"));
+      router.refresh();
+    }
+  }
+
+  if (!original && !copy && selected.kind !== "freezer") return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed px-3 py-2 text-sm">
+      <Snowflake className="size-4 text-primary" />
+      {original ? (
+        <Link href={`/locations?id=${original.id}`} className="hover:underline">
+          {t("storage.backupOf", { name: original.name })}
+        </Link>
+      ) : copy ? (
+        <Link href={`/locations?id=${copy.id}`} className="hover:underline">
+          {t("storage.backedUpIn", { name: copy.name })}
+        </Link>
+      ) : (
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+          {t("storage.makeBackup")}
+        </Button>
+      )}
+      {original && selected.kind === "freezer" && (
+        <Button size="sm" variant="ghost" className="ms-auto text-muted-foreground" onClick={stop}>
+          {t("storage.stopBackup")}
+        </Button>
+      )}
+      {!original && !copy && (
+        <PairBackupDialog open={open} onOpenChange={setOpen} main={selected} places={places} />
+      )}
+    </div>
+  );
+}
+
+function PairBackupDialog({
+  open,
+  onOpenChange,
+  main,
+  places,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  main: { id: string; name: string };
+  places: LocationNode[];
+}) {
+  const router = useRouter();
+  const t = useT();
+  // Free freezers: not this one, not a backup already, and with no backup of their own.
+  const candidates = places.filter(
+    (p) =>
+      p.kind === "freezer" &&
+      p.id !== main.id &&
+      !p.mirrorOfId &&
+      !places.some((q) => q.mirrorOfId === p.id)
+  );
+  const [mode, setMode] = useState<"existing" | "new">(candidates.length ? "existing" : "new");
+  const [backupId, setBackupId] = useState(candidates[0]?.id ?? "");
+  const [name, setName] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    const result = await pairBackupAction(main.id, mode === "existing" ? { backupId } : { name });
+    setPending(false);
+    if (result.error) {
+      const fieldErrors = Object.values(result.fieldErrors ?? {});
+      toast.error(fieldErrors.length > 0 ? fieldErrors.join(" · ") : result.error);
+      return;
+    }
+    toast.success(t("storage.backupPaired", { count: result.value?.created ?? 0 }));
+    onOpenChange(false);
+    router.refresh();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("storage.backupTitle", { name: main.name })}</DialogTitle>
+          <DialogDescription>{t("storage.backupDesc", { name: main.name })}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === "existing" ? "secondary" : "outline"}
+              disabled={candidates.length === 0}
+              onClick={() => setMode("existing")}
+            >
+              {t("storage.backupExisting")}
+            </Button>
+            <Button type="button" size="sm" variant={mode === "new" ? "secondary" : "outline"} onClick={() => setMode("new")}>
+              {t("storage.backupNew")}
+            </Button>
+          </div>
+          {mode === "existing" ? (
+            candidates.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("storage.noOtherFreezer")}</p>
+            ) : (
+              <Select value={backupId} onValueChange={setBackupId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {candidates.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="backup-name">{t("storage.backupNewName")}</Label>
+              <Input id="backup-name" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" disabled={pending || (mode === "existing" && !backupId)}>
+              {pending ? t("common.saving") : t("common.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function flatPlaces(nodes: LocationNode[]): LocationNode[] {
+  return nodes.flatMap((n) => [n, ...flatPlaces(n.children)]);
+}
+
+/** Rename a place, or move it with everything inside — say into a backup freezer. */
+function EditLocationDialog({
+  open,
+  onOpenChange,
+  tree,
+  location,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  tree: LocationNode[];
+  location: { id: string; name: string };
+}) {
+  const router = useRouter();
+  const t = useT();
+  const places = flatPlaces(tree);
+  const currentParent = places.find((p) => p.id === location.id)?.parentId ?? null;
+  const [name, setName] = useState(location.name);
+  const [parentId, setParentId] = useState<string | null>(currentParent);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    const result = await updateLocationAction(location.id, { name, parentId });
+    setPending(false);
+    if (result.error) {
+      const fieldErrors = Object.values(result.fieldErrors ?? {});
+      toast.error(fieldErrors.length > 0 ? fieldErrors.join(" · ") : result.error);
+      return;
+    }
+    toast.success(t("storage.saved"));
+    onOpenChange(false);
+    router.refresh();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("storage.editTitle", { name: location.name })}</DialogTitle>
+          <DialogDescription>{t("storage.editDesc")}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="loc-edit-name">{t("common.name")}</Label>
+            <Input id="loc-edit-name" value={name} onChange={(e) => setName(e.target.value)} required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="loc-edit-parent">{t("storage.inside")}</Label>
+            <LocationPicker
+              id="loc-edit-parent"
+              locations={places}
+              value={parentId}
+              onChange={setParentId}
+              noneLabel={t("storage.topLevel")}
+              exclude={location.id}
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {pending ? t("common.saving") : t("common.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function AddLocationDialog({
@@ -572,7 +850,6 @@ function AddLocationDialog({
   const gridded = kind === "box" || (kind === "rack" && rackGrid);
   const [pending, setPending] = useState(false);
 
-  const options = flatten(tree);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -628,19 +905,13 @@ function AddLocationDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="loc-parent">{t("storage.parent")}</Label>
-              <Select value={parentId} onValueChange={setParentId}>
-                <SelectTrigger id="loc-parent" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ROOT}>{t("storage.topLevel")}</SelectItem>
-                  {options.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <LocationPicker
+                id="loc-parent"
+                locations={flatPlaces(tree)}
+                value={parentId === ROOT ? null : parentId}
+                onChange={(next) => setParentId(next ?? ROOT)}
+                noneLabel={t("storage.topLevel")}
+              />
             </div>
           </div>
           {kind === "rack" && (

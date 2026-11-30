@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { PositionPicker, type Position } from "@/components/position-picker";
 import { wellLabel } from "@/lib/well";
 import { useT } from "@/i18n/client";
-import { kindLabel } from "@/i18n/labels";
+import { LocationPicker } from "@/components/location-picker";
 
 export interface AliquotDraft {
   key: number;
@@ -21,6 +21,7 @@ interface Loc {
   id: string;
   name: string;
   kind: string;
+  parentId: string | null;
   gridRows: number | null;
   gridCols: number | null;
 }
@@ -212,20 +213,14 @@ function LocationSelect({
 }) {
   const t = useT();
   return (
-    <select
+    <LocationPicker
       id={id}
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`h-8 w-full rounded-md border bg-background px-2 text-sm ${className ?? ""}`}
-    >
-      <option value="">{t("record.dialog.unassigned")}</option>
-      {locations.map((l) => (
-        <option key={l.id} value={l.id}>
-          {l.name} ({kindLabel(t, l.kind)}
-          {l.gridRows && l.gridCols ? ` · ${l.gridRows}×${l.gridCols}` : ""})
-        </option>
-      ))}
-    </select>
+      ariaLabel={label}
+      locations={locations}
+      value={value || null}
+      onChange={(next) => onChange(next ?? "")}
+      noneLabel={t("record.dialog.unassigned")}
+      className={className}
+    />
   );
 }

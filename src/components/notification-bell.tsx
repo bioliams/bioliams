@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { markReadAction } from "@/app/(app)/notifications/actions";
+import { bellAction, markReadAction } from "@/app/(app)/notifications/actions";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
 import type { NotificationKind } from "@/db/schema/lims";
@@ -37,15 +37,53 @@ const DOT: Record<BellItem["kind"], string> = {
 };
 
 /** Header bell: unread alarm count, the latest open alarms, and a way through to all of them. */
-export function NotificationBell({ unread, items }: { unread: number; items: BellItem[] }) {
+export function NotificationBell(props: { unread: number; items: BellItem[] }) {
   const router = useRouter();
+  const pathname = usePathname();
   const t = useT();
   const [pending, startTransition] = useTransition();
+
+  // The layout's copy is only fresh on a full load, so the bell asks for
+  // itself: on each page change, when the tab comes back, and every 30 s
+  // while it's in view. A newer layout copy (after a refresh) wins too.
+  const [live, setLive] = useState(props);
+  const [fromLayout, setFromLayout] = useState(props);
+  if (fromLayout !== props) {
+    setFromLayout(props);
+    setLive(props);
+  }
+  const { unread, items } = live;
+
+  const poll = useCallback(async () => {
+    if (document.visibilityState !== "visible" || !navigator.onLine) return;
+    const result = await bellAction().catch(() => null);
+    if (result?.value) setLive(result.value);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(poll, 30_000);
+    const onVisible = () => void poll();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [poll]);
+
+  useEffect(() => {
+    // Moving to another page: the layout didn't re-render, so look now.
+    // (The state is set after a server round trip, not synchronously.)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void poll();
+  }, [pathname, poll]);
 
   function open(item: BellItem) {
     startTransition(async () => {
       if (!item.read) await markReadAction([item.id]);
       router.push(item.href);
+      void poll();
     });
   }
 
@@ -78,6 +116,7 @@ export function NotificationBell({ unread, items }: { unread: number; items: Bel
                 startTransition(async () => {
                   await markReadAction();
                   router.refresh();
+                  await poll();
                 })
               }
             >
